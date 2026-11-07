@@ -1,4 +1,3 @@
-
 # AI Collaboration Contract
 
 The user owns the problem definition, substantive decisions, and acceptance of
@@ -103,7 +102,6 @@ Examples are explanatory evidence, not substitutes for the production contract.
 
 See [this checkpoint specification](/.agents/checkpoints/CHECKPOINTS.md).
 
-
 ## Source-of-Truth Hierarchy
 
 Unless the project states otherwise:
@@ -147,3 +145,29 @@ note:
 
 Do not describe AI-generated work as independently validated. Distinguish between
 drafted, reviewed, executed, and verified work.
+
+
+## Git conventions
+[Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) with short task branches.
+- Commit format: `<type>(optional-scope): <short description>`
+  - Use an action verb—“add”, “fix”, “document”—and describe the change. Add a body when the reason or limitations need explaining.
+
+  | Type | Use |
+  |---|---|
+  | `feat` | New functionality |
+  | `fix` | Correct incorrect behavior |
+  | `docs` | Documentation |
+  | `refactor` | Restructure existing code without changing behavior |
+  | `test` | Add or improve tests |
+  | `chore` | Repository setup and maintenance |
+
+- Examples:
+  - feat(data): validate five-minute price intervals
+  - docs: clarify battery scheduling assumptions
+  - chore: pin conda environment dependencies
+
+- Branch convention: `<type></type><short-kebab-case-description></short>`. Examples:
+  - chore/project-setup
+  - feat/price-data-ingestion
+  - fix/hourly-interval-boundaries
+  - docs/scheduling-policy

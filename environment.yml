@@ -1,5 +1,6 @@
 name: battery-scheduling-prediction
-
+# update using 
+# conda env update --name battery-scheduling-prediction --file environment.yml
 channels:
   # use community maintained package repository
   - conda-forge
@@ -14,3 +15,4 @@ dependencies:
   - pip=26.2.2
   - scikit-learn=1.9.1
   - python-duckdb=1.5.6
+  - requests=2.34.2

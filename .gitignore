@@ -1,0 +1,8 @@
+.agents/
+books/
+data/
+__pycache__/
+*.pyc
+temp/
+env/
+.env

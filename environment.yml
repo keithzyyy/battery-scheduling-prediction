@@ -1,0 +1,16 @@
+name: battery-scheduling-prediction
+
+channels:
+  # use community maintained package repository
+  - conda-forge
+  - nodefaults
+
+dependencies:
+  - python=3.12.16
+  - ipython=9.18.1
+  - ipykernel=7.4.0
+  - matplotlib=3.11.2
+  - pandas=3.0.6
+  - pip=26.2.2
+  - scikit-learn=1.9.1
+  - python-duckdb=1.5.6

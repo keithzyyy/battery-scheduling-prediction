@@ -55,6 +55,7 @@ def _publish_bytes(path: Path, payload: bytes, *, replace: bool) -> None:
 
     Propagate write/publication errors. Cleanup is best effort: a cleanup error
     is logged without hiding the original failure or reversing publication.
+    Ordinary failures while emitting that diagnostic are suppressed as well.
     Create-only publication requires filesystem support for hard links. This
     protects file visibility, not a full power-loss recovery guarantee.
     """
@@ -87,11 +88,16 @@ def _publish_bytes(path: Path, payload: bytes, *, replace: bool) -> None:
             try:
                 temporary_path.unlink(missing_ok=True)
             except OSError:
-                logger.warning(
-                    "Could not remove temporary artifact path=%s",
-                    temporary_path,
-                    exc_info=True,
-                )
+                try:
+                    logger.warning(
+                        "Could not remove temporary artifact path=%s",
+                        temporary_path,
+                        exc_info=True,
+                    )
+                except Exception:
+                    # The cleanup diagnostic is best effort too. A broken
+                    # handler must not replace the write's result/exception.
+                    pass
 
 
 def write_bytes_atomic(path: Path, payload: bytes) -> None:

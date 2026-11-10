@@ -349,6 +349,7 @@ def ingest(
     Preserve every successful response, including duplicate content. Expected
     download/save failures are recorded and later months continue. Setup errors,
     manifest errors and unexpected errors propagate. CSV validation is separate.
+    Preserve exception-attached HTTP status without assuming receipt completed.
     This function performs real HTTP and filesystem operations when called;
     importing the module does not start a run.
     """
@@ -405,6 +406,11 @@ def ingest(
                 )
             payload = response.content
         except requests.RequestException as error:
+            # A failed download can still expose an HTTP response. Keep its
+            # status, but do not infer that the complete body was received.
+            # Check explicitly for None: error HTTP responses can be falsey.
+            if attempt.http_status is None and error.response is not None:
+                attempt.http_status = error.response.status_code
             attempt.mark_failed(
                 stage="download", error=error, finished_at=datetime.now(UTC)
             )

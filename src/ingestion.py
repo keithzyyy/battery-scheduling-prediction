@@ -388,8 +388,8 @@ def ingest(
         )
         persist_manifest(manifest, manifest_path)
         logger.info(
-            "Starting request run_id=%s request_id=%s month=%s region=%s",
-            run_id, attempt.request_id, month, region,
+            "Starting request month=%s region=%s",
+            month, region,
         )
 
         # 4. Record received HTTP metadata before classifying a non-200 response.
@@ -409,8 +409,8 @@ def ingest(
                 stage="download", error=error, finished_at=datetime.now(UTC)
             )
             logger.exception(
-                "Monthly download failed run_id=%s request_id=%s month=%s region=%s",
-                run_id, attempt.request_id, month, region,
+                "Monthly download failed month=%s region=%s",
+                month, region,
             )
         else:
             # 5. Save raw bytes, with a portable relative path in the manifest.
@@ -422,8 +422,8 @@ def ingest(
                     stage="save", error=error, finished_at=datetime.now(UTC)
                 )
                 logger.exception(
-                    "Payload save failed run_id=%s request_id=%s month=%s region=%s",
-                    run_id, attempt.request_id, month, region,
+                    "Payload save failed month=%s region=%s",
+                    month, region,
                 )
             else:
                 attempt.mark_saved(
@@ -432,9 +432,8 @@ def ingest(
                     finished_at=datetime.now(UTC),
                 )
                 logger.info(
-                    "Payload saved run_id=%s request_id=%s month=%s region=%s "
-                    "path=%s bytes=%s",
-                    run_id, attempt.request_id, month, region,
+                    "Payload saved month=%s region=%s path=%s bytes=%s",
+                    month, region,
                     attempt.payload_path, attempt.byte_count,
                 )
 
@@ -448,13 +447,13 @@ def ingest(
     persist_manifest(manifest, manifest_path)
     saved_count = sum(item.status == "saved" for item in manifest.requests)
     logger.info(
-        "Finished ingestion run run_id=%s region=%s status=%s saved=%s failed=%s",
-        run_id, region, manifest.status, saved_count,
+        "Finished ingestion run region=%s status=%s saved=%s failed=%s",
+        region, manifest.status, saved_count,
         len(manifest.requests) - saved_count,
     )
     if manifest.status == "partial":
         logger.warning(
-            "Run completed with missing monthly payloads run_id=%s region=%s",
-            run_id, region,
+            "Run completed with missing monthly payloads region=%s",
+            region,
         )
     return manifest

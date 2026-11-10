@@ -1,0 +1,10 @@
+ingestion:
+  months:
+    - "2026-09"
+    - "2026-10"
+  region: VIC1
+  raw_data_directory: data/raw
+
+logging:
+  directory: logs
+  level: INFO

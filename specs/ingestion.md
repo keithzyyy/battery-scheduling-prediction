@@ -1,5 +1,114 @@
 # Monthly AEMO ingestion contract
 
+Status: Implemented
+Last updated: 2026-11-11
+
+## Decision memo
+
+This is a retrospective summary of decisions already made, recorded following
+[the ingestion workflow review](../.agents/review/2026-11-11-ingestion.md).
+It explains the rationale; sections 1-5 define the required behavior.
+
+- **Goal:** Obtain traceable monthly source responses for the offline experiment
+  while keeping acquisition understandable and bounded.
+- **Decisions and reasons:**
+  - Preserve raw response bytes and every saved copy, including duplicate
+    content, so retrieval provenance is retained without CSV reserialization.
+  - Separate validation from retrieval so extraction and quality checks can be
+    understood and rerun independently. Saved content is not accepted data.
+  - Continue after expected monthly download/save failures because other saved
+    months remain useful. Stop on setup or manifest failure because subsequent
+    work must not proceed without recorded provenance.
+  - Distinguish the run's saved-month outcome from generic execution success.
+    The source decides when to raise; the logging wrapper remains reusable.
+- **Alternatives/deferred:** Ingestion-time deduplication, reconciliation and
+  interleaved quality validation are deferred. Duplicate storage and a separate
+  validation pass are accepted trade-offs for the MVP; continuous operation is
+  outside scope.
+- **Open questions:** Validation discovery, data eligibility and quality reports
+  belong to the later validation contract. Exact exceptions for direct
+  record-method misuse remain unspecified as noted in section 5.
+
+## Feature walkthrough
+
+The implemented flow starts with a list of months, one region and a raw-data
+root. Ingestion creates a new run directory and persists its initial manifest.
+For each month it records an attempt before requesting the response, saves a
+complete HTTP-200 body, and persists either a saved or expected failed outcome
+before attempting the next month. It then persists and returns the run outcome.
+
+When used through the configured entrypoint, root/config preparation and generic
+execution logging surround this flow. The diagram below describes ingestion
+itself; the [entrypoint walkthrough](entrypoint.md#feature-walkthrough) explains
+that surrounding lifecycle.
+
+**Execution flow.** The dates and identifiers are illustrative. Expected monthly
+failures continue only after their outcome is persisted; setup and unexpected
+errors propagate, including where those paths are not individually drawn.
+
+```mermaid
+---
+config:
+    layout: elk
+    themeVariables:
+        fontSize: '26px'
+---
+flowchart TD
+    A["Start ingestion run R1<br/>Region: VIC1<br/>Months: October and November 2026"]
+    A --> B["Validate inputs<br/>Create a unique run directory"]
+    B -- Failure --> STOP["Stop and propagate exception<br/>Keep previously saved artifacts"]
+    B -- Success --> C["Initialize run manifest in memory<br/>Run status: in_progress"]
+    C --> P0["Persist initial manifest"]
+
+    P0 -- Success --> NEXT{"Any requested months left?"}
+    P0 -- Failure --> STOP
+
+    NEXT -- Yes --> START["Select next month<br/>Add request record: in_progress"]
+    START --> P1["Persist manifest before requesting"]
+    P1 -- Failure --> STOP
+    P1 -- Success --> REQUEST["Request the monthly payload"]
+
+    REQUEST --> DOWNLOADED{"Complete HTTP-200 response?"}
+    DOWNLOADED -- "RequestException or non-200" --> DOWNLOADFAIL["Record request outcome<br/>failed; stage: download<br/>Preserve available HTTP metadata"]
+
+    DOWNLOADED -- Yes --> SAVE["Publish complete response bytes<br/>Never overwrite an existing raw payload"]
+    SAVE --> SAVED{"Payload publication succeeded?"}
+
+    SAVED -- "No: OSError" --> SAVEFAIL["Record request outcome<br/>failed; stage: save<br/>Include error details"]
+    SAVED -- Yes --> SUCCESS["Record request outcome<br/>saved; include payload path,<br/>retrieval metadata and byte count"]
+
+    DOWNLOADFAIL --> P2["Persist manifest with request outcome"]
+    SAVEFAIL --> P2
+    SUCCESS --> P2
+
+    P2 -- Failure --> STOP
+    P2 -- Success --> NEXT
+
+    NEXT -- No --> FINISH["Set completion time and final run status<br/>All saved: succeeded<br/>Some saved: partial<br/>None saved: failed"]
+    FINISH --> P3["Persist final manifest"]
+    P3 -- Failure --> STOP
+    P3 -- Success --> RETURN["Return RunManifest<br/>Validation is started separately"]
+```
+
+**Worked example:** A synthetic run requests October and November 2026 for
+VIC1. Each response is fully received with HTTP 200 and saved as unchanged bytes
+under its request ID. Both request records are `saved`, and the final manifest
+and returned `RunManifest` are `succeeded`.
+
+**Failure variation:** October is saved but November returns HTTP 404. Ingestion
+records November's download failure and available HTTP metadata, then persists
+and returns `partial`. October's payload remains available. When the configured
+entrypoint completes normally, including log finalization, it produces a success
+execution log even though this run is partial.
+
+These dates and outcomes are illustrative, not evidence of actual retrieval.
+Saved HTTP-200 content may still be malformed CSV. Data validation is a later
+operation. A setup, manifest-persistence or unexpected failure instead propagates
+under the rules in section 3; no cross-file rollback is promised.
+
+This walkthrough describes implemented behavior checked by static source review.
+Detailed interfaces, state meanings and failure guarantees follow below.
+
 ## 1. What are we building?
 
 Collect monthly AEMO price-and-demand responses for the
@@ -317,53 +426,9 @@ handler cleanup follow the [generic entrypoint contract](entrypoint.md); the
 entrypoint must not duplicate fatal traceback reporting. Live smoke execution
 is separate from creating or importing the entrypoint.
 
-**Execution flow.** The dates and identifiers are illustrative. Expected monthly
-failures continue only after their outcome is persisted; setup and unexpected
-errors propagate, including where those paths are not individually drawn.
-
-```mermaid
----
-config:
-    layout: elk
-    themeVariables:
-        fontSize: '26px'
----
-flowchart TD
-    A["Start ingestion run R1<br/>Region: VIC1<br/>Months: October and November 2026"]
-    A --> B["Validate inputs<br/>Create a unique run directory"]
-    B -- Failure --> STOP["Stop and propagate exception<br/>Keep previously saved artifacts"]
-    B -- Success --> C["Initialize run manifest in memory<br/>Run status: in_progress"]
-    C --> P0["Persist initial manifest"]
-
-    P0 -- Success --> NEXT{"Any requested months left?"}
-    P0 -- Failure --> STOP
-
-    NEXT -- Yes --> START["Select next month<br/>Add request record: in_progress"]
-    START --> P1["Persist manifest before requesting"]
-    P1 -- Failure --> STOP
-    P1 -- Success --> REQUEST["Request the monthly payload"]
-
-    REQUEST --> DOWNLOADED{"Complete HTTP-200 response?"}
-    DOWNLOADED -- "RequestException or non-200" --> DOWNLOADFAIL["Record request outcome<br/>failed; stage: download<br/>Preserve available HTTP metadata"]
-
-    DOWNLOADED -- Yes --> SAVE["Publish complete response bytes<br/>Never overwrite an existing raw payload"]
-    SAVE --> SAVED{"Payload publication succeeded?"}
-
-    SAVED -- "No: OSError" --> SAVEFAIL["Record request outcome<br/>failed; stage: save<br/>Include error details"]
-    SAVED -- Yes --> SUCCESS["Record request outcome<br/>saved; include payload path,<br/>retrieval metadata and byte count"]
-
-    DOWNLOADFAIL --> P2["Persist manifest with request outcome"]
-    SAVEFAIL --> P2
-    SUCCESS --> P2
-
-    P2 -- Failure --> STOP
-    P2 -- Success --> NEXT
-
-    NEXT -- No --> FINISH["Set completion time and final run status<br/>All saved: succeeded<br/>Some saved: partial<br/>None saved: failed"]
-    FINISH --> P3["Persist final manifest"]
-    P3 -- Failure --> STOP
-    P3 -- Success --> RETURN["Return RunManifest<br/>Validation is started separately"]
-```
+**Execution flow.** See the [feature walkthrough](#feature-walkthrough) for
+the ingestion diagram and worked example. The requirements above define its
+persistence boundaries and failure policy.
 
 ## 4. What are we deliberately not building?
 
@@ -585,3 +650,14 @@ the generic execution contract where referenced. Keep fixture and case changes
 traceable to the stable IDs. A passing suite establishes the tested
 contracts under its controlled conditions, not data quality, live-source
 availability, production readiness or the battery experiment's validity.
+
+### Verification status
+
+The ingestion and shared-writer suites are implemented. Prior implementation
+verification reported 198 passing cases across the combined suites; this is
+historical execution evidence, not a result from this documentation rewrite.
+
+This restructuring was checked statically against the contracts and source.
+No tests or live ingestion were executed for it. The matrix describes the
+required coverage; passing these controlled tests does not establish live-source
+availability or data-quality acceptance.

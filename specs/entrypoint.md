@@ -1,5 +1,116 @@
 # Config-driven entrypoint and logging contract
 
+Status: Implemented
+Last updated: 2026-11-11
+
+## Decision memo
+
+This is a retrospective summary of decisions already made, recorded following
+[the ingestion workflow review](../.agents/review/2026-11-11-ingestion.md).
+It explains the rationale; sections 1-5 retain the execution contract.
+
+- **Goal:** Provide a consistent config-driven way to run a pipeline, observe its
+  execution and preserve its result or primary exception.
+- **Decisions and reasons:**
+  - Keep pipeline/logging settings in YAML for a simple invocation. Select one
+    root deterministically, with an optional explicit override for alternative
+    projects, so configuration and relative paths share a predictable base.
+  - Give the generic wrapper explicit arguments and a callable. Entrypoints
+    prepare settings; source functions retain their domain decisions.
+  - Classify execution from ordinary exceptions escaping the callable or the
+    wrapper's start/completion logging after setup. Returned summaries and
+    handled error records cannot reliably represent generic execution failure.
+  - Temporarily own execution handlers and restore caller logging so reusable
+    modules, tests and interactive callers retain their logging configuration.
+- **Alternatives/deferred:** Per-setting CLI overrides, config search/fallback,
+  outcome inference from log severity and mandatory full YAML snapshots were
+  not adopted. Concurrent/nested wrappers and continuous operation remain
+  outside this contract.
+- **Open questions:** Dedicated standalone config-loader and logging-wrapper
+  test matrices/suites remain deferred. Pipeline-specific inputs and acceptance
+  policy belong to each pipeline's binding and source contract.
+
+## Feature walkthrough
+
+The implemented entrypoint selects a root and reads exactly its `config.yml`.
+It checks shared logging settings before starting the wrapper. The wrapper then
+establishes console and file logging with a unique running log; its callable
+prepares pipeline settings, logs effective values and invokes source logic.
+
+On normal completion, the wrapper releases its handlers, restores caller logging,
+finalizes a success log and returns the same result. An ordinary execution
+exception follows the error path, preserving the original exception. The diagram
+also shows setup failures, competing finalization failures and interruptions;
+section 3 defines their exact precedence.
+
+**Execution flow.** The diagram distinguishes configuration/setup failure,
+callable and wrapper-owned logging outcomes, competing failures, and interruption. Labels state
+required behavior rather than internal mechanisms.
+
+```mermaid
+---
+config:
+    layout: elk
+    themeVariables:
+        fontSize: '23px'
+---
+flowchart TD
+    A["Run python -m entrypoint.pipeline [project_root]<br/>Use the default repository root or one supplied root"]
+    A --> B["Read selected-root config.yml once without fallback<br/>Check safe YAML structure"]
+    B -- Failure --> EARLY["Surface exception in terminal<br/>A finalized file log is not guaranteed"]
+
+    B -- Success --> C["Require logging.directory and logging.level<br/>Check values and relative-path base"]
+    C -- Invalid settings --> EARLY
+    C -- Valid settings --> D
+
+    subgraph WRAPPER["Generic logging wrapper"]
+        D["Establish console and file logging<br/>Create a unique .running.log"]
+        D -- Setup failure --> EARLY
+        D -- Success --> E["Log execution start<br/>Prepare and log effective settings<br/>Display project-relative paths"]
+
+        E -- Success --> F["Invoke selected source function<br/>Source owns domain validation and failure policy"]
+        E -- "Escaping Exception" --> K
+        E -- Interruption --> Q
+        F --> G{"How did the callable finish?"}
+
+        G -- Normal return --> H["Log normal completion"]
+        H -- Success --> I["Release execution handlers and restore caller logging<br/>Finalize .success.log"]
+        H -- "Escaping Exception" --> K
+        H -- Interruption --> Q
+        I -- Success --> J["Return the same result"]
+
+        G -- "Escaping Exception" --> K["Report fatal traceback once<br/>Preserve the original execution exception"]
+        K --> L["Release execution handlers and restore caller logging<br/>Attempt .error.log finalization"]
+        L -- Success --> M["Re-raise the original exception"]
+
+        I -- Finalization failure --> N["Propagate finalization error<br/>Log may remain unfinalized"]
+        L -- Finalization failure --> O["Attach finalization details to original exception<br/>Re-raise the original exception"]
+
+        G -- "KeyboardInterrupt or SystemExit" --> Q["Release execution handlers and restore caller logging<br/>Keep .running.log<br/>Attach any cleanup-failure context"]
+        Q --> R["Re-raise the original interruption"]
+    end
+```
+
+**Worked example:** An illustrative configured pipeline returns the summary
+`{"status": "partial"}` normally. If wrapper start/completion logging and
+finalization also succeed, the result is returned unchanged and the running log
+becomes a success log. The wrapper does not interpret `partial` as execution
+failure. The concrete ingestion binding returns a `RunManifest` rather than
+this illustrative dictionary.
+
+**Failure variation:** The callable raises a `ValueError` after logging starts.
+The wrapper reports the fatal traceback once, attempts error-log finalization
+and re-raises the same exception. A failure in wrapper-owned start/completion
+logging is also an execution failure. If error finalization also fails, its
+details are attached while the original execution exception remains primary.
+
+Configuration or setup failure need not leave a finalized log. Interruptions
+such as `KeyboardInterrupt` are cleaned up and propagated with the running
+filename left unfinished; that name is not evidence that the process is active.
+
+This walkthrough describes implemented behavior checked by static source review.
+The responsibilities, interfaces and detailed guarantees follow below.
+
 ## 1. What are we building?
 
 Provide a reusable way to execute a project's pipeline with configuration,
@@ -213,53 +324,9 @@ These utility interfaces do not implement a pipeline entrypoint. Importing eithe
 utility or a future entrypoint module must not execute a pipeline or establish
 execution logging as an import side effect.
 
-**Execution flow.** The diagram distinguishes configuration/setup failure,
-callable and wrapper-owned logging outcomes, competing failures, and interruption. Labels state
-required behavior rather than internal mechanisms.
-
-```mermaid
----
-config:
-    layout: elk
-    themeVariables:
-        fontSize: '23px'
----
-flowchart TD
-    A["Run python -m entrypoint.pipeline [project_root]<br/>Use the default repository root or one supplied root"]
-    A --> B["Read selected-root config.yml once without fallback<br/>Check safe YAML structure"]
-    B -- Failure --> EARLY["Surface exception in terminal<br/>A finalized file log is not guaranteed"]
-
-    B -- Success --> C["Require logging.directory and logging.level<br/>Check values and relative-path base"]
-    C -- Invalid settings --> EARLY
-    C -- Valid settings --> D
-
-    subgraph WRAPPER["Generic logging wrapper"]
-        D["Establish console and file logging<br/>Create a unique .running.log"]
-        D -- Setup failure --> EARLY
-        D -- Success --> E["Log execution start<br/>Prepare and log effective settings<br/>Display project-relative paths"]
-
-        E -- Success --> F["Invoke selected source function<br/>Source owns domain validation and failure policy"]
-        E -- "Escaping Exception" --> K
-        E -- Interruption --> Q
-        F --> G{"How did the callable finish?"}
-
-        G -- Normal return --> H["Log normal completion"]
-        H -- Success --> I["Release execution handlers and restore caller logging<br/>Finalize .success.log"]
-        H -- "Escaping Exception" --> K
-        H -- Interruption --> Q
-        I -- Success --> J["Return the same result"]
-
-        G -- "Escaping Exception" --> K["Report fatal traceback once<br/>Preserve the original execution exception"]
-        K --> L["Release execution handlers and restore caller logging<br/>Attempt .error.log finalization"]
-        L -- Success --> M["Re-raise the original exception"]
-
-        I -- Finalization failure --> N["Propagate finalization error<br/>Log may remain unfinalized"]
-        L -- Finalization failure --> O["Attach finalization details to original exception<br/>Re-raise the original exception"]
-
-        G -- "KeyboardInterrupt or SystemExit" --> Q["Release execution handlers and restore caller logging<br/>Keep .running.log<br/>Attach any cleanup-failure context"]
-        Q --> R["Re-raise the original interruption"]
-    end
-```
+**Execution flow.** See the [feature walkthrough](#feature-walkthrough) for
+the diagram and examples of execution outcomes. The requirements above define
+the detailed setup, cleanup and exception-precedence rules.
 
 ## 4. What are we deliberately not building?
 
@@ -278,3 +345,21 @@ flowchart TD
   for pipeline-specific provenance.
 
 ## 5. How will we know it is correct?
+
+### Verification status
+
+The reusable loader/wrapper and the concrete ingestion entrypoint are implemented.
+Existing [focused ingestion-binding tests](../tests/test_ingestion/unit/test_entrypoint.py)
+exercise preparation, root selection, argument forwarding and invocation
+boundaries. The [ingestion integration tests](../tests/test_ingestion/integration/test_ingestion_pipeline.py)
+exercise real configuration, logging and filesystem collaborators together,
+with HTTP replaced.
+
+Those tests cover the concrete binding and composition, not every standalone
+loader/wrapper guarantee. Dedicated generic YAML-loader and logging-wrapper
+matrices and suites remain deferred; this section introduces no additional
+acceptance requirements.
+
+This documentation rewrite received static contract/source review. It added no
+tests and performed no new runtime verification; earlier executed checks remain
+historical evidence.

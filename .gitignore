@@ -6,3 +6,5 @@ __pycache__/
 temp/
 env/
 .env
+temp/
+.pytest_cache/

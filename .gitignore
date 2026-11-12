@@ -10,3 +10,4 @@ temp/
 logs/
 /.agents/*
 !/.agents/review/
+specs/scratchpad

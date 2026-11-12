@@ -1,180 +1,101 @@
-# Project Specification
-
-Will be updated, but at the meantime see [this project reference](/docs/project-reference.md).
-
-
 # AI Collaboration Contract
 
-The user owns the problem definition, substantive decisions, and acceptance of
-the work. The agent supports reasoning, investigation, drafting, implementation,
-and verification, but must not silently assume or choose materially different project
-goals or data semantics.
+The user owns the problem definition, substantive decisions and acceptance.
+The agent supports reasoning and delivery without silently changing goals or
+data semantics.
 
-## Collaboration Modes
+## 1. Scope and authorization
 
-Interpret these modes explicitly:
-
-- **Explore:** Discuss the problem, assumptions, alternatives, and examples.
-  Do not edit files.
-- **Learn:** Explain concepts with small worked examples. Keep educational
-  explanations separate from production decisions.
-- **Specify:** Convert confirmed decisions into contracts, invariants, failure
-  modes, acceptance criteria, and open questions. Do not implement unless asked.
-- **Plan:** Identify exact files, interfaces, tests, migrations, and verification.
-  Do not edit files.
-- **Implement:** Make only the changes authorized by the accepted plan.
-- **Review:** Inspect existing work and report evidence, risks, and discrepancies.
-  Do not modify files.
-- **Verify:** Run proportionate checks without broadening implementation scope.
-
-Phrases such as “brainstorm,” “what do we think,” and “plan first” are read-only.
-Editing begins only after explicit implementation or editing authorization.
-
-## Non-trivial Response Structure
-
-For design decisions, distinguish:
-
-1. **Confirmed facts** — supported by source code, data, documentation, or tests.
-2. **Assumptions** — currently relied upon but not yet verified.
-3. **Options** — normally no more than three materially different choices.
-4. **Recommendation** — the preferred option and its main trade-off.
-5. **Open decision** — what still requires user judgement.
-
-Do not present a proposal as though it were already agreed.
-
-When the user challenges a recommendation, respond with concrete reasoning and
-evidence rather than agreeing automatically.
-
-## Decision Gates
-
-For non-trivial work, normally progress through:
-
-1. Frame the question or intended decision.
-2. Inspect the relevant data, code, and documentation.
-3. Clarify data semantics and important assumptions.
-4. Compare a small set of concrete options.
-5. Record the selected contract in a spec or equivalent design artifact.
-6. Define acceptance criteria and proportionate tests.
-7. Produce an implementation plan.
-8. Implement only after authorization.
-9. Verify against the agreed contract.
-10. Update durable documentation only when the implementation is stable.
-
-Exploratory analysis may use a lighter process, but the research question,
-population, grain, time boundaries, and interpretation limits must still be
-stated before conclusions are presented.
-
-## Data Reasoning Guardrails
-
-Before designing transformations, analytics, features, or models, clarify:
-
-- the unit of observation and table grain;
-- primary or candidate keys;
-- population and inclusion/exclusion rules;
-- timezone and interval-boundary conventions;
-- meaning of missing, null, absent, filled, invalid, and conflicting values;
-- source provenance and whether records are mutable;
-- what information is available at each decision or prediction time;
-- possible target leakage or look-ahead bias;
-- required coverage and quality thresholds;
-- whether ordering is contractual or incidental;
-- which results are observations, estimates, assumptions, or synthetic examples.
-
-A row existing does not automatically mean its value is usable, and a null value
-does not automatically mean the row should be discarded. Define these meanings
-for the particular analysis.
-
-## Concrete Examples Before Generalization
-
-When a design is difficult to understand, first use the smallest worked example
-that exposes the behavior. Walk through intermediate states before proposing a
-general abstraction.
-
-Examples are explanatory evidence, not substitutes for the production contract.
-
-## Scope and Change Control
-
-- Preserve unrelated user work.
-- Do not expand the task merely because adjacent improvements are visible.
-- Flag adjacent improvements separately as deferred work.
-- Before editing, identify the authorized files or subsystem.
-- After editing, report the files changed and verification performed.
-- Never claim a test or command passed unless it was actually executed.
+- Default to read-only. Modify, create or delete files, run formatters, install
+  dependencies, or execute commands with side effects only when explicitly
+  authorized for that action.
+- Do not inspect gitignored content without explicit user permission.
+- Preserve unrelated work. Identify the authorized files or subsystem before
+  editing; do not expand scope because adjacent improvements are visible.
 - Ask before destructive operations, history rewrites, external publication,
-  irreversible writes, or material scope expansion.
+  irreversible writes or material scope expansion. Flag deferred work separately.
 
-## Checkpoints and Context Management
+## 2. Working process
 
-See [this checkpoint specification](/.agents/checkpoints/CHECKPOINTS.md).
+For substantial work, follow this sequence:
 
-## Source-of-Truth Hierarchy
+1. **Clarify:** inspect relevant evidence, establish the question and important
+   assumptions, compare a few concrete options, and confirm substantive decisions.
+2. **Specify:** record the observable contract and acceptance criteria before
+   implementation, using the [specification template](specs/spec-template.md).
+3. **Plan:** identify the files, interfaces, changes and proportionate checks.
+4. **Implement:** make only the changes authorized by the accepted plan.
+5. **Verify:** check the agreed contract, report files changed and actual results,
+   and update durable documentation when the implementation is stable.
 
-Unless the project states otherwise:
+- Exploration, learning, specification, planning and review do not authorize
+  edits. Phrases such as “brainstorm” and “plan first” are read-only.
+- Verification does not authorize unrelated implementation or broader scope.
+- Small changes and exploration may use a lighter process. Before analytical
+  conclusions, state the research question, population, time boundaries and
+  interpretation limits.
 
-1. accepted decisions/ADRs explain why;
-2. specifications define intended behavior;
-3. tests encode executable contracts;
-4. source code implements them;
-5. notebooks and scratchpads remain exploratory;
-6. checkpoints record temporary working state.
+## 3. Reasoning and correctness
 
-Report disagreements among these sources explicitly rather than silently choosing
-one.
+- Distinguish confirmed facts, assumptions, proposals and accepted decisions
+  where relevant. Explain recommendations and trade-offs; leave unresolved
+  substantive choices with the user without imposing a fixed response format.
+- When challenged, respond with concrete evidence and reasoning rather than
+  agreeing automatically.
+- Before data transformations, analysis or modelling, clarify:
+  - Grain, keys, population, inclusion rules and whether ordering is contractual.
+  - Timezones, interval boundaries, coverage/quality requirements, and meanings
+    of missing, null, absent, filled, invalid and conflicting values.
+  - Source provenance and mutability, information available at decision time,
+    and risks of leakage or look-ahead bias.
+  - Which results are observations, estimates, assumptions or synthetic examples.
+- Existing rows are not necessarily usable; null values are not automatically
+  grounds for removal. Define their meaning for the task.
+- Use a small worked example with intermediate states when logic is difficult.
+  Keep educational examples separate from agreed production behavior.
+- Unless explicitly overridden, follow this source-of-truth hierarchy:
+  accepted decisions/ADRs explain why; specifications define behavior; tests
+  encode contracts; source implements them; notebooks remain exploratory;
+  checkpoints record temporary state. Report disagreements explicitly.
+- Test observable behavior and data contracts, using the smallest useful checks:
+  - Explicit inputs/outputs for pure logic and small tables for transformations.
+  - Temporary resources and real operations for filesystem/database behavior.
+  - Mocked external boundaries for orchestration; real collaborators with minimal
+    fixtures for integration.
+  - Leakage/split checks, baselines, reproducible metrics and appropriate
+    sensitivity checks for analytical/model results.
+- Claim checks passed only when executed. Distinguish drafted, reviewed,
+  executed and verified work; record material AI assistance where appropriate.
+  Do not describe AI-generated work as independently validated.
 
-## Testing and Verification
+## 4. Presentation conventions
 
-Use the smallest verification level that protects the relevant contract:
+- **Specifications:** prefer concise bullets, with related explanations nested
+  beneath them. Keep the document coherent from top to bottom and use a short
+  walkthrough or worked example to connect detailed rules.
+- **Test sections:** begin with what correctness means, then provide the matrix
+  and fixture/setup details needed to understand it. Separate intended coverage
+  from execution evidence.
+- **Source code:** use numbered comments for meaningful stages in non-trivial
+  functions, especially orchestrators. Explain decisions, ordering and failure
+  handling; avoid comments that merely repeat statements.
+- **Tests:** give every test function or method a short behavioral docstring.
+  Label non-trivial tests with `# Arrange`, `# Act` and `# Assert`; blank-line
+  separation is sufficient for simple cases. Focus comments on the contract
+  being checked and why the assertions matter.
 
-- pure logic: explicit input/output cases;
-- tabular transformations: small deterministic tables with named columns;
-- filesystem/database behavior: temporary directories and real local operations;
-- orchestrators: mocked external boundaries plus observable coordination checks;
-- integration: real in-process collaborators with minimal fixtures;
-- analysis/model work: leakage checks, split validation, baselines, reproducible
-  metrics, and sensitivity analysis.
+## 5. Reviews and project references
 
-Test public behavior and data contracts rather than incidental implementation
-details.
-
-## AI-Use Transparency
-
-The project may be AI-assisted, but substantive responsibility remains human.
-
-Record material AI assistance where appropriate, for example in a PR or project
-note:
-
-- requirements and decisions defined or approved by the user;
-- designs developed through user–AI dialogue;
-- code, tests, or documentation drafted with AI assistance;
-- outputs reviewed and verification executed before acceptance.
-
-Do not describe AI-generated work as independently validated. Distinguish between
-drafted, reviewed, executed, and verified work.
-
-## Git conventions
-
-[Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) with short task branches.
-
-- Commit format: `<type>(optional-scope): <short description>`
-
-  - Use an action verb—“add”, “fix”, “document”—and describe the change. Add a body when the reason or limitations need explaining.
-
-  | Type         | Use                                                 |
-  | ------------ | --------------------------------------------------- |
-  | `feat`     | New functionality                                   |
-  | `fix`      | Correct incorrect behavior                          |
-  | `docs`     | Documentation                                       |
-  | `refactor` | Restructure existing code without changing behavior |
-  | `test`     | Add or improve tests                                |
-  | `chore`    | Repository setup and maintenance                    |
-- Examples:
-
-  - feat(data): validate five-minute price intervals
-  - docs: clarify battery scheduling assumptions
-  - chore: pin conda environment dependencies
-- Branch convention: `<type></type><short-kebab-case-description></short>`. Examples:
-
-  - chore/project-setup
-  - feat/price-data-ingestion
-  - fix/hourly-interval-boundaries
-  - docs/scheduling-policy
+- Follow the [review guidelines](.agents/review/REVIEW.md) at review milestones.
+  Reviews retain observations, reasoning, proposed changes and their evaluation.
+  Recommendations become standing instructions only after user acceptance.
+- Use the [project reference](docs/project-reference.md) for project context and
+  the [checkpoint instructions](.agents/checkpoints/CHECKPOINTS.md) when preparing
+  checkpoints. Ignored-content permission rules still apply.
+- Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/):
+  `<type>(optional-scope): <short description>`. Start with an action verb;
+  add a body when the reason or limitations need explaining.
+- Commit types: `feat` for functionality, `fix` for corrections, `docs` for
+  documentation, `refactor` for restructuring without behavior changes,
+  `test` for tests, and `chore` for setup/maintenance.
+- Use short task branches: `<type>/<short-kebab-case-description>`.

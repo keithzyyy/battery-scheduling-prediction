@@ -11,3 +11,5 @@ logs/
 /.agents/*
 !/.agents/review/
 specs/scratchpad
+notebooks/artifacts
+notebooks/explore

@@ -7,8 +7,8 @@ The engine, tuning/evaluation orchestration, versioned artifacts and terminal
 listing are implemented in [src/model_development.py](../src/model_development.py)
 and the entrypoints described in section 3. The
 [notebook prototype](../notebooks/model_development.ipynb) remains exploratory.
-Permanent engine tests are implemented; permanent production-layer coverage is
-planned separately. Implementation status does not establish predictive quality
+Permanent engine and workflow tests are implemented; section 5 records their
+coverage and verification. Implementation status does not establish predictive quality
 or a verified full-year evaluation; section 5 distinguishes the evidence.
 
 ## Decision memo
@@ -1039,23 +1039,34 @@ tests/
     |   |-- test_fitting.py
     |   |-- test_forecasting.py
     |   |-- test_metrics.py
-    |   `-- test_replay.py
+    |   |-- test_replay.py
+    |   |-- test_application_settings.py
+    |   |-- test_tuning.py
+    |   |-- test_evaluation.py
+    |   `-- test_entrypoints.py
+    |-- component/
+    |   |-- __init__.py
+    |   |-- test_datasets.py
+    |   |-- test_run_artifacts.py
+    |   `-- test_run_listing.py
     `-- integration/
         |-- __init__.py
-        `-- test_modeling_engine.py
+        |-- test_modeling_engine.py
+        `-- test_model_workflows.py
 ```
 
 This tree is implemented. Package markers prevent duplicate basenames across suites
 from colliding during collection. Matrix filenames are relative to this suite's
-unit/ or integration/ directory. Run these commands from the repository root:
+unit/, component/ or integration/ directory. Run these commands from the repository root:
 
 ```powershell
 python -m pytest tests/test_model_development
 python -m pytest tests
 ```
 
-No filesystem-component directory is needed for this engine-only scope. Real
-filesystem/config/artifact coverage belongs to the later production-layer phase.
+Engine integration composes fitting/forecasting in memory. Filesystem components
+and workflow integration below additionally cover loading, configuration and
+saved artifacts using temporary projects.
 
 ### Fixtures and independent reference data
 
@@ -1124,32 +1135,86 @@ Assert structural/numerical contracts, never a minimum accuracy or runtime.
 | I03 Preserve null semantics across real fitting and scoring | Integration: `integration/test_modeling_engine.py`; native-NaN fitting, recursive inputs and actual joining | Missingness / scoring boundaries | Independent variants of the small history; retain adequate non-null fitting values for each selected column. Keep a complete fitting/forecast history in every variant. | Run two origins for the null-measurement case and one origin for absent/all-null future-outcome cases. | One historical RRP null plus one first-day target null; separately remove one future actual row without a later fit across that gap; separately make all 288 first-day target actuals null. | Normal native-NaN fitting/forecasting retains finite predictions and history positions. In the two-origin case, fitting rows are 863 then 1,150, with one then two missing labels excluded; first day scores 287 targets. The absent-row variant scores 287 with unavailable-row count 1; the all-null-outcome variant scores zero with null-actual count 288 and unavailable MAE/RMSE, returning normally. No imputation, complete-case fitting or whole-day baseline comparison is introduced. | P1 |
 | I04 Keep earlier forecasts independent of later outcomes | Integration: `integration/test_modeling_engine.py`; causality and frozen results | Leakage regression / actual-only updates | Two independent source copies identical through first origin; fixed settings; real engine/estimator. Snapshot observations and the first result's forecast columns. | Run consecutive origins on the first source; change actual RRP/demand strictly after the first origin in the second source and run again. | Initial origin 1 January 2023 00:00; deliberately different later actual measurements on the same unchanged timestamp grid. | First-origin predicted_rrp and forecast identities agree between executions despite changed future actuals. Compare forecast columns, not later-joined actual/error columns. Second-origin fitting inputs/labels use each execution's actual prefix; no requirement that every later prediction numerically differ. Frozen first-run forecasts and all caller data/settings remain unchanged. Real fits use the same selected representation and fixed seed. | P1 |
 
-### Deferred production-layer coverage
+### Loading, tuning/evaluation, saved artifacts and command-line tests
 
-Here, production-layer means the implemented code around the in-memory engine:
-loading, configuration, orchestration, persistence and CLI behavior. Its tests
-would use independent synthetic fixtures and temporary projects, not live
-retrieval or the working datasets. This section does not yet contain those
-permanent test matrices.
+These tests cover the existing application code around the in-memory engine.
+Earlier discussion called this the "production layer": that meant dataset
+loading, configuration adaptation, orchestrators, saved artifacts and entrypoints.
+It does not mean deployment, a new architectural layer, live retrieval or tests
+against working datasets. Correctness here means selecting the recorded inputs,
+comparing candidates fairly, preserving complete-day comparison rules, and
+publishing evidence before outcome metadata.
 
-Loading current/recorded datasets, shared observation preparation, YAML adapters,
-default-origin generation, artifact schemas/publication, tuning selection,
-whole-day baseline comparison, entrypoints and terminal listing need later
-component/integration matrices. Their contracts in sections 1-4 are unchanged.
-The engine's available-interval scorer is not a complete-day baseline evaluator,
-and these tests do not verify the tuning orchestrator's separate
-fail-without-selection policy for zero scored targets.
+Extend the existing test directory with `unit/test_application_settings.py`,
+`unit/test_tuning.py`, `unit/test_evaluation.py`, `unit/test_entrypoints.py`,
+`component/__init__.py`, `component/test_datasets.py`,
+`component/test_run_artifacts.py`, `component/test_run_listing.py`, and
+`integration/test_model_workflows.py`. The original engine matrices remain
+separate; the same repository-root pytest commands run both sets.
 
-Permanent engine tests implement all 18 unit and four integration families above.
-Production-layer permanent coverage remains deferred; prior temporary checks and
-saved notebook evidence remain separate from this suite's execution evidence.
+Additional factories in `conftest.py` arrange independent normalized Parquets,
+publication provenance/current references, fresh project YAML, version-one run
+metadata, and explicit replay responses. Expected fields and values come from
+sections 1-4 and ordinary date arithmetic, not production conversion/scoring
+helpers. Filesystem cases use `tmp_path`; orchestration cases replace I/O/replay
+boundaries and capture independent snapshots. Orchestrator tests may retain real
+temporary writers; component cases additionally examine serialization, ordering
+and injected publication failures. Integration uses real entrypoints,
+configuration, logging, DuckDB, Parquet, HGB and writers, with two candidates,
+one tuning origin and two evaluation origins. Native threads are temporarily
+bounded and restored; no timing or predictive-quality threshold is imposed.
+
+The following matrix is implemented permanent coverage; execution evidence is
+recorded separately below. P1/P2 and AAA follow the engine matrix.
+
+| ID/title | Level/target | Category | Preconditions/fixtures | Steps | Test data | Expected result | Priority |
+|---|---|---|---|---|---|---|---|
+| W01 Adapt feature settings | Unit: test_application_settings.py; feature_config_from_mapping | Configuration / preservation | Fresh YAML-shaped mappings | Adapt defaults, lists, disabled groups and invalid values | Empty mapping; list selections; profile null; unknown keys; invalid types/domains | Defaults and ordered predictors agree with FeatureConfig; known lists become tuples without input mutation; invalid settings rejected without coercion | P1 |
+| W02 Resolve tuning origins | Unit: test_application_settings.py; resolve_tuning_origins | Calendar / boundaries | Explicit independent 2023 block starts | Resolve empty and explicit lists; reject invalid schedules | Twelve three-day blocks; nonconsecutive explicit dates; missing/duplicate/reversed/naive/wrong-year/nonmidnight values | Default 36 dates match stated rule; explicit order preserved; invalid choices rejected rather than repaired | P1 |
+| W03 Read selected publications | Component: test_datasets.py; load_current_validated_datasets | Files / provenance / failure | Independent publication factory and old invalid Parquet | Load selected months; change references after capture; inject missing/corrupt files | Current V1; orphan/bad older files; unavailable month; contradictory provenance/schema/region/period | Only selected explicit files read after all references captured; sorted observations/source records agree; failures contextual and no fallback or writes | P1 |
+| W04 Prepare observation clock/grid | Component: test_datasets.py; prepare_model_observations | Transformation / boundaries | Independent typed tables and provenance columns | Prepare unsorted aware instants and invalid structures | UTC/DST-aware timestamps; null values; naive/off-grid/duplicate/gapped/nonfinite cases | Instants converted to fixed UTC+10; interval starts derived; history/context/index preserved; invalid structures rejected without repair or input mutation | P1 |
+| W05 Validate tuning before fits | Unit: test_tuning.py; run_tuning | Input / failures | Temporary root; rejecting replay boundary | Exercise invalid fixed/candidate/domain settings | Empty/overlapping/unknown candidates; unsupported metric; bad seed/flags/origins/start/label | Invalid settings stop before fitting; no selection is published; caller settings preserved | P1 |
+| W06 Compare candidate replays | Unit: test_tuning.py; run_tuning | Selection / missingness / fairness | Independent replay factory and source boundary | Replay two candidates; compare full-precision scores and identities | Different MAEs; exact tie; display-rounded near tie; missing/all-null outcomes; mismatched scored keys | Shared loaded/prepared data and fixed origins; smallest pooled MAE wins, exact ties choose first; zero/undefined scores or differing keys cannot produce selection; no baseline/extra fit | P1 |
+| W07 Publish tuning outcomes last | Component: test_run_artifacts.py; run_tuning | Ordering / artifact protection | Real temporary writers; controlled replay and failure injections | Observe files at each publication; fail replay or output boundaries | First/second candidate failures; settings/details/summary/scores/selection failures | Intent precedes replay; candidate details precede summary; scores and all required candidate outputs precede selection; errors propagate, earlier bytes remain, later work stops | P1 |
+| W08 Require explicit valid tuning result | Unit: test_evaluation.py; run_evaluation | Metadata / input failures | Independent tuning metadata factory | Select valid and invalid IDs/settings/selection/scores | Missing/unsupported/contradictory metadata; invalid dates/IDs; nonwinning selection | Exact supplied run used; invalid required metadata rejected before fitting; no newest-run fallback or override of inherited settings | P1 |
+| W09 Inherit history and capture 2024 | Component: test_datasets.py; run_evaluation | Versions / reproducibility | Valid selected tuning plus independent monthly publications | Change historical current references; select new 2024 versions; remove inherited file | Recorded 2022-2023 V1; newer historical V2; current 2024 V2 | Historical V1 reused directly and 2024 current versions captured once; complete selection/settings recorded; missing/mismatched inherited files fail without substitution | P1 |
+| W10 Compare only complete days | Unit: test_evaluation.py; run_evaluation | Baseline / coverage / arithmetic | Explicit replay and independently arranged baseline actuals | Evaluate eligible, excluded and zero-eligible days | 288 targets; missing actual/baseline/both; absent versus null outcomes; unequal daily errors | Previous-day baseline is target-relative; one missing input excludes whole day for both; rows/errors retained; counts/reasons and pooled arithmetic correct; no eligible days returns null metrics normally | P1 |
+| W11 Finalize evaluation evidence | Component: test_run_artifacts.py; run_evaluation | Ordering / failures | Real temporary files and controlled replay | Observe final summary; inject writes and source/replay failures | Settings, predictions, daily metrics, diagnostics and final-summary failures | Evidence precedes overall summary; errors propagate without rollback/retry; previous files preserved and no premature comparison completion | P1 |
+| W12 Round-trip persisted records | Component: test_run_artifacts.py; both orchestrators | Serialization / results | Independent expected schema fields | Read JSON/CSV/Parquet and compare returned results | Null errors, fractional prices, UTC lifecycle and UTC+10 targets, relative/external paths | Schemas/types/identities and provenance agree; float64/no index; strict JSON null, CSV blanks/lowercase flags; unavailable scores never become zero | P1 |
+| W13 Summarize run statuses | Component: test_run_listing.py; list_model_runs | Discovery / corruption / ordering | Independent complete/incomplete/invalid metadata | List mixed tuning and evaluation runs | Selection available; zero-target incomplete; orphan completion; invalid schema; scored/no-eligible/incomplete evaluation | Bad individual metadata remains visible without hiding valid runs; links use tuning ID; known creation times newest first and full IDs retained; empty stages return empty lists | P1 |
+| W14 Keep listing read-only | Component: test_run_listing.py; list_model_runs | Boundaries / failures | Metadata-only fixtures and read guards | List without datasets; inject access/unexpected enumeration failures | Missing source files; absent root; protected prediction paths | No detailed dataset/prediction/config/log reads or directory creation; caller logging/files unchanged; enumeration/unexpected errors propagate | P1 |
+| W15 Bind tuning configuration | Unit: test_entrypoints.py; tune_forecast.main | Root / arguments / exceptions | Isolated loader/wrapper/source with fresh YAML-shaped settings | Exercise roots, required/unknown settings, logging and results | Default/relative/absolute root; relative paths; empty origins; source result/error | Exactly selected config loaded once; shared logging checked before wrapper; pipeline validation inside wrapper; adapted arguments/effective settings forwarded once; result/exception preserved | P1 |
+| W16 Bind evaluation configuration | Unit: test_entrypoints.py; evaluate_forecast.main | Root / arguments / exceptions | Isolated loader/wrapper/source | Exercise explicit tuning ID and evaluation-only settings | Inclusive bounds; missing/unknown fields; attempted feature override | Exact tuning ID forwarded; inherited settings not overridden; path/config/logging/result/exception behavior matches contract | P1 |
+| W17 Check CLI/import/listing boundaries | Unit: test_entrypoints.py; three modules | CLI / presentation / import safety | Controlled CLI main boundaries; metadata-only temporary project | Import modules, invoke CLI parsing and list records | Optional root; required evaluation ID; unknown flags; long IDs and missing scores | Import performs no config/logging/modelling; only documented CLI accepted; listing requires run root only, prints copyable linked IDs/statuses without writes, returns source result unchanged | P1 |
+| W18 Run real tuning and evaluation | Integration: test_model_workflows.py; real entrypoints | Composition / artifact preservation | Independent full monthly 2022-2024 publications and project YAML | Tune two small real candidates; change current versions; evaluate two origins; list | Minimal features; two boosting iterations; one 2023 and two 2024 origins | Real Parquet/results/provenance/scores agree; historical sources pinned, 2024 current sources selected; fresh daily fits and correct target windows; earlier artifacts unchanged; finalized success logs | P1 |
+| W19 Preserve real workflow failures | Integration: test_model_workflows.py; real entrypoints | Failure / missingness | Same isolated project; specific output failure injection | Exercise no-eligible comparison and failed final publication | Missing 2024 outcomes; final selection/comparison write failure | Normal no-eligible result preserves rows/null scores and success log; escaping publication error preserves earlier evidence, omits completion artifact and produces finalized error log | P1 |
+
+Use P2 parameter variants for additional timestamp representations, external-path
+formatting and terminal presentation. Reuse shared
+atomic-writer tests rather than testing their private algorithm again. A valid
+contract assertion exposing a source mismatch remains a failing regression and
+is reported separately; this test change does not authorize a source fix.
 
 ### Verification status and limits
 
 - **User-reported execution on 2026-11-26:** the user reported running a tuning
-  execution and its corresponding evaluation. This documentation review did not
-  inspect run artifacts, completion status, configured origins or results. It
+  execution and its corresponding evaluation. This task did not
+  inspect those working run artifacts, completion status, configured origins or results. It
   does not claim a completed 36-origin search, a full-2024 replay or model quality.
+- **Permanent workflow tests executed on 2026-11-26:** all 19 workflow families
+  W01-W19 are implemented, with **179 new cases**: 175 unit/filesystem-component
+  cases and four real-workflow integration cases. The combined repository suite
+  passed **714 cases in 246.83 seconds**, including **336 modelling cases**
+  (the original 157 engine cases plus 179 workflow cases). After strengthening
+  the file-read ordering and no-historical-current-reference guards, four
+  selected source-boundary cases passed again; these are repeated checks, not
+  additional cases. No source-contract discrepancy was found or production fix
+  made. Checks used the existing Conda interpreter with `-B`,
+  `-p no:cacheprovider -q`, and exclusively created temporary pytest base
+  directories. Real workflow fits used two boosting iterations and temporarily
+  bounded native threads, restored afterward. All data/configuration/logs/run
+  artifacts were synthetic and temporary; no working data/configuration,
+  notebook execution, network access or package installation was used.
 - **Permanent tests executed on 2026-11-25:** the combined suite passed all
   **535 cases**, including **157 engine cases** (151 unit and six integration
   cases across the 22 matrix families). The real engine checks cover consecutive
@@ -1174,13 +1239,17 @@ saved notebook evidence remain separate from this suite's execution evidence.
   combined feature/report/fit about 4.23-6.26 seconds; recursive forecasting
   about 12.36-13.93 seconds per day. These are exploratory observations for that
   execution, not performance acceptance thresholds or annual runtime guarantees.
-- **Not demonstrated by this engine suite:** production loading/artifact
-  workflows, tuning selection, complete-day baseline comparison, a full-2024
-  evaluation, final-2025 evaluation or financial performance. Previously executed
-  temporary production-layer checks are not permanent coverage in this suite.
-- **This revision:** static implementation/status consistency checks only; no
-  tests, pipelines or notebook cells were rerun. The 535-case result above is
-  prior executed evidence, not a new test result for this documentation change.
+- **Limits of these suites:** workflow tests now cover loading, tuning selection,
+  complete-day comparison, saved artifacts and command-line behavior. Their
+  synthetic short replays do not demonstrate a real 36-origin tuning search,
+  a full-2024 evaluation, final-2025 evaluation, predictive quality or financial
+  performance. Earlier temporary checks remain historical evidence rather than
+  additional permanent tests.
+- **Documentation verification for this revision:** the original 22 engine
+  matrix rows and Mermaid diagram remain unchanged. The new 19 rows have unique
+  IDs, eight fields and corresponding test-module responsibilities. Source,
+  configuration, dependencies, notebooks and pre-existing unrelated changes
+  were preserved; only tests and test/status documentation were changed.
 - Test/fixture implementation and verification were AI-assisted. Passing these
   contract tests and the saved notebook evidence do not establish independent
   validation of predictive quality or financial usefulness.

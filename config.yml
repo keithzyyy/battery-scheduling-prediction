@@ -38,7 +38,8 @@ model_runs_directory: model_runs
 forecast_tuning:
   validation_directory: data/validation
   region: VIC1
-  label: hgb-v1
+  # previously hgb-v1, changed now for second iteration
+  label: hgb-absolute-l2-v2
   fitting_start: "2022-01-01 00:00+10:00"
 
   # Required list. Empty uses the default 36 dates; otherwise use these origins.
@@ -64,6 +65,7 @@ forecast_tuning:
     early_stopping: false
     warm_start: false
     categorical_features: from_dtype
+    loss: absolute_error
 
   candidates:
     - learning_rate: 0.1
@@ -72,6 +74,14 @@ forecast_tuning:
     - learning_rate: 0.1
       max_iter: 100
       max_leaf_nodes: 31
+    - learning_rate: 0.1
+      max_iter: 100
+      max_leaf_nodes: 15
+      l2_regularization: 0.1
+    - learning_rate: 0.1
+      max_iter: 100
+      max_leaf_nodes: 31
+      l2_regularization: 0.1
 
   # Allowed value: mae. Use pooled observed-interval MAE, then declaration order.
   # RMSE is reported, but is not a selection option in this version.

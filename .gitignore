@@ -11,3 +11,7 @@ logs/
 /.agents/*
 !/.agents/review/
 specs/scratchpad
+notebooks/artifacts
+notebooks/explore
+model_runs/
+.ipynb_checkpoints/

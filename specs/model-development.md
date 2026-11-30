@@ -69,6 +69,10 @@ and the [project reference](../docs/project-reference.md) for the wider objectiv
     run IDs, an optional metadata label and a terminal listing to choose a tuning
     run. Keep full row-level inspection in notebooks and production diagnostics
     compact. Combined evaluation tables make paired errors easy to inspect.
+  - **Invocation timing:** report elapsed time at the tuning/evaluation
+    entrypoint boundary so a long execution has one understandable total.
+    Keep this terminal-only; do not add redundant metadata fields or infer
+    total invocation time from overlapping daily phase timings.
 - **Alternatives/deferred:**
   - Defer additional model families, demand forecasting, intraday refitting,
     direct/multi-output or rolling actual-fed forecasting, and automatic imputation.
@@ -85,9 +89,6 @@ and the [project reference](../docs/project-reference.md) for the wider objectiv
     final-period history under that future frozen procedure.
   - Operational publication-delay/computation modelling and any future work
     beyond the bounded development iterations below remain outside this MVP.
-  - Overall run-duration metadata was proposed after implementation. Its timing
-    boundary and persistence remain undecided; the current schemas record
-    candidate replay and daily phase timings, without a total invocation duration.
 
 ### Retrospective development iteration history
 
@@ -548,6 +549,16 @@ once and reuse the [generic logging lifecycle](entrypoint.md). Keep root discove
 relative path resolution, handler restoration and exception precedence unchanged.
 Source code emits phase-level module logs; the wrapper owns fatal tracebacks.
 Imports must not read config, set up logging or execute modelling.
+
+Both execution entrypoints measure elapsed seconds around the complete `main()`
+call with a monotonic performance counter. Include configuration preparation,
+source execution and logging finalization; exclude imports, CLI parsing and
+the timing print itself. Print the total to the terminal in `finally`, after
+wrapper finalization when it was entered, on success, failure or interruption.
+Terminal output is best-effort: a closed/unavailable output stream must not
+replace the source result or escaping exception. This adds no duration field
+to settings/selection metadata and does not append to finalized log artifacts.
+The read-only listing does not acquire this execution timer.
 
 ```powershell
 python -m entrypoint.tune_forecast [project_root]

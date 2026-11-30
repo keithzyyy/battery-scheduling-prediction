@@ -1,7 +1,7 @@
 # Model development specification
 
 Status: Implemented
-Last updated: 2026-11-26
+Last updated: 2026-11-30
 
 The engine, tuning/evaluation orchestration, versioned artifacts and terminal
 listing are implemented in [src/model_development.py](../src/model_development.py)
@@ -83,11 +83,38 @@ and the [project reference](../docs/project-reference.md) for the wider objectiv
 - **Open questions outside this contract:**
   - Final-2025 trading artifacts/rules and eligibility of already-observed
     final-period history under that future frozen procedure.
-  - Further model/feature iterations or operational publication-delay/computation
-    modelling. None is required to implement this first development workflow.
+  - Operational publication-delay/computation modelling and any future work
+    beyond the bounded development iterations below remain outside this MVP.
   - Overall run-duration metadata was proposed after implementation. Its timing
     boundary and persistence remain undecided; the current schemas record
     candidate replay and daily phase timings, without a total invocation duration.
+
+### Retrospective development iteration history
+
+- **Iteration 1: diagnose the initial configuration.** The initial search used
+  squared-error loss, 15/31-leaf candidates and no L2 penalty. Its 2024 evaluation
+  showed higher aggregate error than the previous-day baseline, with large
+  overpredictions contributing much of the absolute error. This motivated testing
+  absolute-error training and regularization rather than assuming that more
+  leaves or new features would solve the problem. The
+  [first analysis notebook](../notebooks/model_iteration.ipynb#findings-and-next-iteration)
+  records the diagnostics and reasons for retaining other settings.
+- **Iteration 2: assess the revised configuration.** All four candidates used
+  absolute-error loss, combining the same 15/31 leaf counts with L2 values 0/0.1.
+  The selected configuration's saved 2024 results show lower MAE and RMSE than
+  both the first HGB iteration and baseline. Local five-minute direction agreement
+  remains weaker than baseline, and large price changes remain difficult. The
+  [second analysis notebook](../notebooks/model_iteration_v2.ipynb#findings-and-decision-before-the-final-backtest)
+  contains the numerical comparison, plots and interpretation limits. These
+  results do not isolate the contribution of loss versus regularization, or
+  establish equality of recorded source versions between the runs.
+- **Accepted stopping decision:** use the second iteration as the selected
+  forecasting configuration for planning the final backtest, with no further
+  model iteration for this MVP. This bounds development after an improvement;
+  it does not establish optimal forecasts or profitable schedules. Fix the
+  battery settings, scheduling/comparison rules and final source policy before
+  evaluating 2025, without retuning from its outcomes. This history records
+  experiment choices; it does not restrict the general configurable interfaces.
 
 ## Feature walkthrough
 
@@ -1197,6 +1224,14 @@ is reported separately; this test change does not authorize a source fix.
 
 ### Verification status and limits
 
+- **Saved annual evaluation evidence reviewed on 2026-11-30:** the two
+  [iteration notebooks](../notebooks/model_iteration.ipynb) and
+  [v2 comparison](../notebooks/model_iteration_v2.ipynb) identify their tuning
+  and evaluation runs and record 366 eligible 2024 operating days and 105,408
+  scored targets per evaluation. Their summaries report the forecast metrics
+  underlying the retrospective history above. This is saved-output evidence,
+  not a new execution, an inspection of ignored run artifacts, a source-version
+  equality check or independent validation of predictive/trading performance.
 - **User-reported execution on 2026-11-26:** the user reported running a tuning
   execution and its corresponding evaluation. This task did not
   inspect those working run artifacts, completion status, configured origins or results. It
@@ -1245,7 +1280,7 @@ is reported separately; this test change does not authorize a source fix.
   a full-2024 evaluation, final-2025 evaluation, predictive quality or financial
   performance. Earlier temporary checks remain historical evidence rather than
   additional permanent tests.
-- **Documentation verification for this revision:** the original 22 engine
+- **Documentation verification for the 2026-11-26 test revision:** the original 22 engine
   matrix rows and Mermaid diagram remain unchanged. The new 19 rows have unique
   IDs, eight fields and corresponding test-module responsibilities. Source,
   configuration, dependencies, notebooks and pre-existing unrelated changes

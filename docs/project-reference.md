@@ -1,12 +1,12 @@
 **Battery Scheduling: Offline Project Reference**
 
 **Date:** 7 November 2026
-**Status:** current planning reference; implementation and empirical results are not asserted.
+**Last updated:** 30 November 2026
+**Status:** current offline reference; implementation and empirical evidence are linked separately.
 
-This document is the current reference for the smaller, offline project. The
-[original project reference](battery-scheduling-project-reference.md) is preserved
-as a record of earlier scope, including proposed cloud execution and live
-monitoring. Those requirements do not apply to this MVP.
+This document is the current reference for the smaller, offline project.
+Earlier scope proposals included cloud execution and live monitoring; those
+requirements do not apply to this MVP.
 
 Read this document from top to bottom: the business decision comes first, then
 the physical and financial mechanics, then how the experiment will test the
@@ -14,6 +14,17 @@ decision. **Agreed** identifies selected project direction. **Illustrative**
 identifies synthetic teaching examples. **Proposed** identifies a recommendation
 that has not been adopted. **Open** identifies a choice or investigation still
 required. Numerical examples do not silently become project settings.
+
+**Progress as of 30 November 2026:** the
+[modelling spec](../specs/model-development.md) now records the five-minute
+midnight forecasting contract, 2022 initial fitting history, sampled 2023 tuning,
+2024 development evaluation, recursive HGB forecasts and fresh daily refitting.
+The [first](../notebooks/model_iteration.ipynb) and
+[second iteration](../notebooks/model_iteration_v2.ipynb) notebooks contain the
+saved evidence and comparison; the second configuration is selected for planning
+the final backtest, with no further model iteration for this MVP. Numerical
+battery settings and the final trading protocol remain open. This is modelling
+progress, not evidence that trading simulation or final-2025 evaluation is complete.
 
 **Contents**
 
@@ -89,8 +100,10 @@ required.
 
 The deliverables are a documented repository, reusable Python functions, a
 working notebook or script demonstrating the process, and explanatory results.
-Forecast resolution, numerical battery settings, historical dates, and model
-choice remain open; their decision gates appear in the [ordered MVP checklist](#6-mvp-scope-completion-criteria-and-open-decisions).
+Forecast resolution, development/final dates and the modelling choice are
+recorded in the [modelling spec](../specs/model-development.md). Numerical battery
+settings and trading rules remain open; their decision gates appear in the
+[ordered MVP checklist](#6-mvp-scope-completion-criteria-and-open-decisions).
 
 # 3. Domain reference: from electricity to a scheduling decision
 
@@ -347,8 +360,9 @@ economically optimal.
 
 This chooses the best predicted margin within the restricted policy. ML supplies
 prices; it is not itself the scheduler. Neither the formula nor a point prediction
-establishes risk-optimal or expected-profit-optimal behavior. The statistical
-prediction objective remains open.
+establishes risk-optimal or expected-profit-optimal behavior. The selected
+forecasting workflow ranks candidates by pooled MAE; that statistical criterion
+does not directly optimize realised trading margin.
 
 ## 3.7 Two worked scenarios from prediction to historical outcome
 
@@ -488,13 +502,15 @@ the action's cost.
 ## 4.1 Source data, grain, and quality
 
 **Agreed:** begin with AEMO's aggregated price/demand dataset; defer other source
-families. Calendar features can be derived from timestamps. One region is the
-intended small scope; VIC1 is the original proposal, not a newly confirmed
-setting. The data endpoint is the starting source, not proof of data readiness.
+families. Calendar features can be derived from timestamps. The modelling
+experiment uses VIC1. The data endpoint is the starting source, not proof of
+data readiness; see the [validation spec](../specs/validation.md) for the
+implemented source checks and publication contract.
 [Historical download entry point][aggregated].
 
-Expected fields from the initial reference are listed below as working
-interpretations. Actual files must be inspected before fixing the dictionary.
+The initial source questions are listed below as working interpretations.
+Implemented answers for schema, categories, interval endings and coverage live
+in the validation spec; detailed TOTALDEMAND lineage remains unresolved.
 
 | Field          | Working interpretation       | Investigation required                                |
 | -------------- | ---------------------------- | ----------------------------------------------------- |
@@ -548,9 +564,12 @@ today at 18:00: still future information. Likewise, an 18:00 decision with a
 17:00 cutoff cannot use all of today's observed evening prices to predict
 tomorrow's evening.
 
-Exact decision time, target horizon, cutoff/buffer, and historical availability
-assumptions remain **open**. The 18:00/17:00 convention in the worked examples
-is not an AEMO publication guarantee.
+The accepted modelling convention is D 00:00 in fixed UTC+10, using actuals
+through settlement date D 00:00. Assume immediate interval-ending availability
+and instantaneous fitting, forecasting and scheduling for all 288 intervals
+of operating day D. This is a simulation assumption, not measured source
+availability or a computation guarantee. The 18:00/17:00 worked examples above
+remain synthetic alternatives, not the selected timing contract.
 
 Monthly files may not retain original vintages or publication timestamps. If
 original availability cannot be reconstructed, describe the experiment as an
@@ -572,14 +591,17 @@ period is the final test; a separate additional period is not required.
 | Final historical test | Evaluate the frozen experiment on later decisions |
 
 Keep all targets for a decision together when assigning periods. At each
-simulated fitting boundary, training labels must already be available. Exact
-dates, coverage requirements, fitting/refitting rules, and validation procedure
-remain open until data feasibility is assessed.
+simulated fitting boundary, training labels must already be available. The
+modelling spec selects 2022 initial history, sampled 2023 tuning and full-2024
+development evaluation, with 2025 operating days reserved for final evaluation.
+It defines observed-target tuning coverage and complete-day forecast/baseline
+comparison; trading eligibility still needs its own decision.
 
-A proposed simple approach is one frozen model during the final test. Newly
-observed history may become eligible for later test decisions without model
-retraining. This is different from using future observations for earlier
-decisions. The exact fitting policy must be documented before final evaluation.
+The development workflow uses fresh daily fits on expanding actual history,
+with selected constructor settings fixed throughout each replay. Freezing the
+procedure does not require retaining one fitted estimator for the whole year.
+Confirm the final history/refitting and source-version policy before evaluating
+2025; future actuals must never enter earlier decisions.
 
 Final-test outcomes must not guide repeated feature or policy selection. Failure
 analysis is legitimate, but improvements suggested by those outcomes belong to
@@ -724,10 +746,12 @@ agreement on direction is not evidence that implementation has been completed.
 - [ ] **15. Prepare the reader-facing demonstration.** Complete the README, explanatory notebook/script, charts, and an annotated example day. **Evidence:** a reader can follow the question, inputs, actions, outcomes, and limitations without this planning discussion; see [finished demonstration](#2-what-the-finished-project-demonstrates).
 - [ ] **16. Verify reproduction and completion.** Recreate the environment, execute the documented experiment, compare outputs, and state assumptions, limitations, and excluded costs. **Evidence:** an actual reproduction record with tested platform and completed acceptance checks; see [reproduction](#52-reproducing-an-environment-and-an-experimental-result). A negative business result is acceptable.
 
-The remaining choices are concentrated in steps 1-6 and 11-12. In particular,
-this document does not select five-minute versus hourly targets, block duration,
-18:00 issuance, VIC1, a numerical battery, a model algorithm, prediction
-intervals, exact dates, or a dependency manager. The examples do not resolve them.
+Some checklist entries combine completed modelling work with outstanding trading
+requirements and therefore remain unchecked. The linked modelling spec and
+notebooks provide the modelling evidence, not completion evidence for financial
+simulation. Remaining choices include numerical battery settings, block durations,
+permitted starts, trading baselines/coverage and the final frozen protocol. The
+synthetic examples do not resolve those choices.
 
 # 7. Delivery sequence and deferred extensions
 

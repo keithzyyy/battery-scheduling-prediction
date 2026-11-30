@@ -1,22 +1,25 @@
 # Working forecasting glossary
 
-Last updated: 2026-11-15
+Last updated: 2026-11-30
 
 This glossary introduces the terms through the project's chronology, then
-collects their definitions for reference. The walkthrough is an illustrative
-design example, not an executed experiment or a finalized modelling protocol.
+collects their definitions for reference. The walkthrough explains the accepted
+modelling convention and illustrates the trading stages still to be specified.
+The [modelling spec](../specs/model-development.md) defines the implemented
+procedure; the examples here are not execution evidence.
 
 - **Agreed:** reserve the 2025 operating year for final historical evaluation,
   including the final trading backtest. Development can include both forecast
   and trading backtests.
-- **Illustrative:** use all operating days in 2022–2024 for development. The
-  actual development start date remains open, as do internal training and
-  validation boundaries.
-- **Working timing scenario:** at 23:55 each day, generate five-minute price
-  forecasts for the next operating day and commit its schedule before midnight.
-  Immediate observation availability and completion before midnight are
-  experimental assumptions, not demonstrated operational guarantees. Daily
-  forecasting does not decide the refitting frequency.
+- **Accepted development split:** use 2022 as initial fitting history, selected
+  2023 operating days for parameter tuning, and all 366 operating days of 2024
+  for development evaluation. The second HGB iteration is selected for planning
+  the final backtest; further model iteration is outside this MVP.
+- **Accepted timing assumption:** at operating day D 00:00 in fixed UTC+10,
+  assume observations through settlement date D 00:00 are immediately available.
+  Treat fitting, forecasting and scheduling as instantaneous at that simulated
+  decision point. These are experimental assumptions, not measured publication
+  delays or computation guarantees. The development procedure refits daily.
 
 ## Worked chronology
 
@@ -34,7 +37,7 @@ $$
 \text{interval\_start}=\text{settlement\_date}-5\text{ minutes}.
 $$
 
-For operating day D, forecast from D−1 at 23:55:
+For operating day D, forecast at D 00:00:
 
 | Physical target interval | `interval_start` | `settlement_date` |
 |---|---|---|
@@ -59,13 +62,13 @@ split boundaries. Conversion preserves the instant: `01:05+11:00` becomes
 
 | Population | Operating days | Purpose |
 |---|---|---|
-| **Development period**, for this example | 1 January 2022–31 December 2024 | Exploration, fitting, validation, forecast and trading backtests, and design choices |
+| **Development period** | 1 January 2022–31 December 2024 | Initial fitting, sampled 2023 tuning, 2024 development evaluation and design choices; trading simulations remain optional |
 | **Final historical test / holdout** | 1 January–31 December 2025 | Evaluate the frozen procedure and report final results |
 
 Using `interval_start`, the boundaries are inclusive at the start and exclusive
 at the following midnight, all UTC+10:
 
-- Development example: `2022-01-01 <= interval_start < 2025-01-01`.
+- Development: `2022-01-01 <= interval_start < 2025-01-01`.
 - Final year: `2025-01-01 <= interval_start < 2026-01-01`.
 
 Equivalently, with $t=\text{settlement\_date}$:
@@ -87,12 +90,15 @@ still be fitted only on eligible training examples.
 
 ### 3. Fit a candidate and replay a development forecast
 
-One illustrative **validation fold** uses a **training window** of eligible
-examples from January 2022–June 2024 and a held-out **validation block** covering
-July 2024 operating days. The fold includes both portions. Its July block
-contains 31 daily forecasting decisions; it need not last only 24 hours.
+The implemented workflow starts with a **training window** of eligible 2022
+examples and tunes on sampled 2023 origins. At each origin, fit afresh on
+expanding eligible actual history. The default schedule uses one three-day
+block per month, independent of observed prices. Each **validation fold**
+combines its training portion with held-out targets; a **validation block**
+can contain several daily forecasts rather than exactly one 24-hour horizon.
+The later full-2024 replay is development evaluation of the selected settings.
 
-**Fitting** learns model parameters and learned preprocessing. A **training
+**Fitting** learns the estimator's trees and any learned preprocessing. A **training
 example** combines eligible **features** with historical **targets**; it is not
 necessarily one raw five-minute row. Features might use a seven-day **lookback
 window**, although the training window spans years. A **lag** must specify its
@@ -103,39 +109,43 @@ Consider forecasting operating day **7 July 2024**:
 
 | Term | Meaning at this decision |
 |---|---|
-| **Forecast origin** | 6 July 2024 at 23:55: the reference time from which we forecast |
-| **Input cutoff** | Observations with settlement dates no later than 6 July 23:55, also subject to availability |
-| **Availability time** | When an observation/version becomes usable; assumed immediate in this scenario |
+| **Forecast origin** | 7 July 2024 at 00:00: the simulated reference time from which we forecast |
+| **Input cutoff** | Actual observations with settlement dates no later than 7 July 00:00 |
+| **Availability time** | Assume an observation becomes usable immediately at its settlement-ending timestamp |
 | **Target window** | 7 July 00:00 through 8 July 00:00: one full operating day |
 | **Target interval** | One five-minute interval in that window |
 | **Forecast resolution** | One price prediction per five-minute target interval |
 | **Target labels** | 288 RRP values with **settlement dates** from 7 July 00:05 through 8 July 00:00 |
-| **Forecast issuance time** | When predictions become available after computation, assumed before midnight |
-| **Scheduling decision time** | When the resulting actions are committed, also before the operating day begins |
+| **Forecast issuance time** | All 288 predictions are available at 7 July 00:00 under the instantaneous-computation assumption |
+| **Scheduling decision time** | Commit the resulting full-day schedule at that same simulated midnight point |
 
-The interval 6 July 23:55–7 July 00:00 is not yet observed at the origin and
-cannot be treated as an input.
+The interval from 6 July 23:55 to 7 July 00:00 has just ended at the origin.
+Its actual price, labelled by settlement date 7 July 00:00, is eligible input.
+The first prediction is for settlement date 7 July 00:05. Its actual is not
+available at the origin; later recursive steps use earlier predicted prices
+where required, without waiting for new actuals. No bridging prediction is needed.
 
 The **target-window duration** is 24 hours. Measured from the origin to each
-target's settlement date, the first **forecast lead time** is 10 minutes and
-the last is 24 hours 5 minutes. The latter is the **maximum forecast horizon**
+target's settlement date, the first **forecast lead time** is 5 minutes and
+the last is 24 hours. The latter is the **maximum forecast horizon**
 under this glossary's convention. In five-minute steps, the 288 targets occupy
-leads 2 through 289. “24-hour forecast” describes the target window here.
+leads 1 through 288.
 
-**Forecast frequency** is daily; **refitting frequency** remains a separate
-choice. Any refit must use only training features and labels eligible at that
-time. It cannot assume that the final interval of the preceding day is already
-observed at 23:55.
+**Forecast frequency** and **refitting frequency** are separate concepts; both
+are daily in the implemented development workflow. Each origin uses a fresh
+estimator fitted on eligible actual history. Predicted prices belong only to
+that day's temporary recursive state, not the next day's fitting labels.
 
 ### 4. Assess predictions and simulate trades during development
 
-Feed the predictions into the scheduler. Under the agreed policy, choose one
+For a trading simulation, feed the predictions into the scheduler. Under the agreed policy, choose one
 continuous charging block and one later continuous discharging block, or idle.
 The numerical battery setup, block durations and permitted starts still need
 decisions. Specify them before a development trading comparison and share
 them across the forecast-based approaches being compared.
 
-Commit the actions **before the operating day begins**. Once the subsequent
+Commit the actions **at the operating day's midnight decision point**, using
+the instantaneous-computation assumption. Once the subsequent
 actual prices are revealed in the historical replay, score two outcomes:
 
 | Evaluation | What is replayed and scored? | What does it measure? |
@@ -146,10 +156,14 @@ actual prices are revealed in the historical replay, score two outcomes:
 The simple historical forecast and ML forecast use the same scheduler. The
 non-forecast heuristic has its own action rule. All trading comparisons share
 battery constraints, financial accounting and comparison coverage. Precise
-baseline definitions and metrics remain open.
+trading-baseline definitions and financial metrics remain open. The implemented
+forecast comparison uses a previous-day seasonal-naive baseline and scores only
+complete days with all 288 actual prices and required baseline inputs available;
+excluded days are reported.
 
-Repeat across July's daily origins: this is **rolling-origin / walk-forward
-evaluation**, without implying a particular refitting schedule. The validation
+Repeat across the requested daily origins: this is **rolling-origin / walk-forward
+evaluation**. The term alone does not prescribe refitting; our development
+procedure explicitly uses fresh daily fits. The validation
 predictions are **out-of-sample** relative to their fitted models, even though
 their results can inform development choices.
 
@@ -159,13 +173,17 @@ daily predictions of different target days do not alone measure that. Errors
 on fitted training observations are **residuals**, distinct from held-out
 forecast errors.
 
-Further chronological folds form **time-series cross-validation**. Refitting
-may use an **expanding** or **sliding training window**; neither is selected.
+Further chronological folds form **time-series cross-validation**. Our
+development refits use an **expanding training window**. A **sliding training
+window** is an alternative definition, not the selected procedure.
 
 The **modelling experiment** develops and selects the forecasting procedure.
 Development trading backtests connect that work to the business objective.
 Prediction quality and trading margin remain separate measures: improving one
-need not improve the other. The model-selection criterion remains open.
+need not improve the other. Tuning selects the lowest pooled MAE over observed
+actual targets on the fixed 2023 origins, requiring matching scored identities
+across candidates; exact ties use declaration order. No baseline is required
+for tuning. RMSE is reported but does not select the winner.
 
 ### 5. Freeze the complete procedure
 
@@ -178,7 +196,7 @@ procedure: eligibility, features, forecasting method, fitting/refitting rules,
 battery setup, scheduling, baselines, missing-data rules and scoring. This is
 broader than the modelling experiment alone.
 
-Freezing the procedure need not freeze fitted parameter values. Refitting can
+Freezing the procedure need not freeze the learned trees. Refitting can
 continue under the declared rules using currently eligible history. It does
 not authorize retuning the method in response to final-test results.
 
@@ -186,11 +204,13 @@ not authorize retuning the method in response to final-test results.
 
 For the first final-test operating day:
 
-1. At **31 December 2024, 23:55**, construct eligible inputs under the frozen
-   procedure.
+1. At **1 January 2025, 00:00**, construct eligible inputs under the frozen
+   procedure, assuming actual observations through that settlement date are
+   immediately available.
 2. Predict 288 prices with **settlement dates from 1 January 2025, 00:05 through
    2 January 2025, 00:00**, inclusive at five-minute spacing.
-3. Commit the resulting schedule **before 1 January 2025, 00:00**.
+3. Commit the resulting schedule **at that same simulated midnight point**,
+   treating fitting, forecasting and scheduling as instantaneous.
 4. Reveal actual prices for scoring. Assess forecast errors and compare
    realised trading margin with the baselines.
 5. Repeat through operating day **31 December 2025**. Its last target has
@@ -245,14 +265,16 @@ agreed 2025 financial simulation; avoid the ambiguous “historical forecast”.
 | **Lag** | An earlier observation relative to a specified reference time. We must state whether that reference is the forecast origin or target time. |
 | **Lookback window** | The historical span used to construct inputs—for example, the previous seven days. This differs from the training window. |
 | **Training window** | The historical examples used for a particular model fit. It may cover months or years even when each example uses a seven-day lookback. |
-| **Fitting / training** | Estimating model parameters or learned preprocessing from the permitted training examples. |
+| **Estimator parameters / hyperparameters** | Constructor settings such as loss, learning rate and maximum leaves; these are the saved parameters selected by tuning. |
+| **Fitted estimator** | The model with trees learned from one permitted fitting population; a new daily fit creates another estimator. |
+| **Fitting / training** | Learning the estimator's trees or preprocessing from the permitted training examples; distinct from selecting constructor settings. |
 | **Refitting / retraining** | Repeating fitting when the permitted training data changes. It need not mean changing the algorithm or hyperparameters. |
 | **Development set / period** | The data available for training, validation, exploration and design choices, including development trading comparisons. |
 | **Validation set / period** | Held-out development observations used to compare features, models, strategies or settings. These are **not** the final historical test. |
 | **Final historical test / final holdout** | The later protected evaluation period: 2025 operating days here. Its outcomes must not guide development choices. |
 | **Out-of-sample** | Not used to fit the particular model making a prediction. Development-validation predictions can be out-of-sample without being final-test predictions. |
 | **Modelling experiment** | Developing and selecting a forecasting procedure; development trading backtests can inform its business relevance. |
-| **Frozen experiment** | A fixed specification of features, algorithms, settings, scheduling, refitting and scoring rules. Model parameters may still change if that frozen procedure explicitly permits refitting. |
+| **Frozen experiment** | A fixed specification of features, algorithms, constructor settings, scheduling, refitting and scoring rules. Learned trees may change through permitted refitting without retuning those rules. |
 
 ### Validation procedures, backtesting and interpretation
 
@@ -279,14 +301,21 @@ agreed 2025 financial simulation; avoid the ambiguous “historical forecast”.
 | **Performance stability** | Variation in assessed prediction errors or financial outcomes across days, leads or other declared groups. |
 | **Prediction stability** | Variation in predictions for the same target across different fits or updates. |
 
-## Decisions this example does not settle
+## Settled modelling choices and remaining decisions
 
-- Actual development start, internal folds and required history.
-- Features, model algorithm and prediction-construction strategy.
-- Training-window length and fitting/refitting policy.
+The [modelling spec](../specs/model-development.md) records the selected features
+and null policy, HGB family, recursive prediction strategy, expanding daily
+refitting, development populations, tuning selection and forecast-comparison
+coverage. The [two-iteration history](../specs/model-development.md#retrospective-development-iteration-history)
+explains why development stopped at the second configuration.
+
+Before final trading evaluation, still specify:
+
 - Numerical battery settings, block durations, permitted starts and tie rules.
-- Precise baselines, selection metrics, comparison coverage and treatment of
-  unusable modelling/backtest observations.
+- Trading baselines, financial metrics and missing-data eligibility for schedules
+  and realised outcomes; these are distinct from forecast-comparison coverage.
+- Final source/version selection, artifact requirements and the frozen rule for
+  incorporating already-observed final-period history into later fits.
 
 The immediate-availability assumption does not reconstruct historical
 publication delays or price revisions. Downloading historical actuals now

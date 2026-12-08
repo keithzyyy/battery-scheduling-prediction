@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "run_id": "b20f65587d4546d7b951fd7f8a7cd931",
+  "completed_at": "2026-12-03T11:28:48.485122+00:00",
+  "evaluation_id": "f4eb7d9fb1464176a86a3294054d2178",
+  "tuning_reference": {
+    "run_id": "6d5add59a0c24cc2a7957ae8ec6c7318",
+    "candidate_id": "3"
+  },
+  "comparison_status": "compared",
+  "n_origins_requested": 365,
+  "n_origins_eligible": 365,
+  "n_origins_excluded": 0,
+  "total_realised_margin_aud": {
+    "hgb": 74063.40486087353,
+    "baseline": 109304.47312816154,
+    "heuristic": 77526.522
+  },
+  "hgb_minus_baseline_aud": -35241.06826728801,
+  "hgb_minus_heuristic_aud": -3463.117139126475
+}

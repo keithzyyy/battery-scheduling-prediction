@@ -13,5 +13,25 @@ logs/
 specs/scratchpad
 notebooks/artifacts
 notebooks/explore
-model_runs/
+# Expose only the selected trading and diagnostic dashboard snapshots.
+/model_runs/*
+!/model_runs/final_2025/
+/model_runs/final_2025/*
+!/model_runs/final_2025/b20f65587d4546d7b951fd7f8a7cd931/
+/model_runs/final_2025/b20f65587d4546d7b951fd7f8a7cd931/*
+!/model_runs/final_2025/b20f65587d4546d7b951fd7f8a7cd931/predictions.parquet
+!/model_runs/final_2025/b20f65587d4546d7b951fd7f8a7cd931/daily-trades.parquet
+!/model_runs/final_2025/b20f65587d4546d7b951fd7f8a7cd931/settings.json
+!/model_runs/final_2025/b20f65587d4546d7b951fd7f8a7cd931/summary.json
+!/model_runs/forecast_diagnostics/
+/model_runs/forecast_diagnostics/*
+!/model_runs/forecast_diagnostics/9f49f330db75492fbd9b7e72ec7d3f56/
+/model_runs/forecast_diagnostics/9f49f330db75492fbd9b7e72ec7d3f56/*
+!/model_runs/forecast_diagnostics/9f49f330db75492fbd9b7e72ec7d3f56/settings.json
+!/model_runs/forecast_diagnostics/9f49f330db75492fbd9b7e72ec7d3f56/summary.json
+!/model_runs/forecast_diagnostics/9f49f330db75492fbd9b7e72ec7d3f56/predictions.parquet
+!/model_runs/forecast_diagnostics/9f49f330db75492fbd9b7e72ec7d3f56/daily-metrics.parquet
+!/model_runs/forecast_diagnostics/9f49f330db75492fbd9b7e72ec7d3f56/importance.parquet
+/dashboards/**/.mpl-cache/
 .ipynb_checkpoints/
+/notebooks/

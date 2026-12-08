@@ -93,7 +93,38 @@ forecast_evaluation:
     first: "2024-01-01 00:00+10:00"
     last: "2024-12-31 00:00+10:00"
 
+trading_backtest:
+  validation_directory: data/validation
 
+  # Inclusive operating-day origins for the full 2025 annual backtest.
+  # For a one-day smoke run, set first and last to the same operating day.
+  origins:
+    first: "2025-01-01 00:00+10:00"
+    last: "2025-12-31 00:00+10:00"
+
+  battery:
+    capacity_mwh: 2.0
+    max_charge_power_mw: 1.0
+    max_discharge_power_mw: 1.0
+    charge_efficiency: 0.95
+    discharge_efficiency: 0.95
+    wear_cost_per_mwh: 10.0
+
+  policy:
+    charge_durations: [1.0, 2.0, 3.0]
+    discharge_duration: 2.0
+    start_step_minutes: 60
+    heuristic_charge_start_hour: 2
+    heuristic_charge_duration: 2.0
+    heuristic_discharge_start_hour: 18
+
+forecast_diagnostics:
+  origins:
+    first: "2025-06-01 00:00+10:00"
+    last: "2025-06-30 00:00+10:00"
+  permutation:
+    n_repeats: 10       # Positive integer; repeats for each feature and mode.
+    random_state: 42   # Integer shuffle seed; inherited model seed is separate.
 
 logging:
   directory: logs

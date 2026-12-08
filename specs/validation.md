@@ -1,7 +1,7 @@
 # Monthly AEMO validation and normalization specification
 
 Status: Implemented
-Last updated: 2026-11-12
+Last updated: 2026-12-06
 
 ## Decision memo
 
@@ -319,6 +319,24 @@ remains unchanged. `current.json` contains a version reference, for example
 `{"version": "V2"}`, selecting that partition's complete dataset/provenance pair.
 Readers resolve the reference once and use both files from that version; they
 must not infer publication from directory names or modification times.
+
+**What each file is for:**
+
+- `dataset.parquet` contains the typed price/demand observations, aligned to the
+  assessed five-minute grid. Missing measurements remain null.
+- `provenance.json` records **where this particular dataset came from and how it
+  was produced**: the selected ingestion run/request and raw payload, retrieval
+  time, validation/version ID, normalization-rule version, interval/timezone
+  conventions, and associated file paths. It lets a reader trace an output back
+  to its source even after a newer version becomes current. It contains metadata,
+  not another copy of the observations or a guarantee that every price exists.
+- The month report records **what was checked and found**, including coverage,
+  missing rows/fields, blocking problems and publication outcome. It is retained
+  even when a month cannot produce a new dataset.
+- `current.json` records **which version readers should use now**. Dataset and
+  provenance files are written before this reference switches; writing those
+  files alone does not publish a version. If later report finalization fails,
+  the switched reference still identifies the published version.
 
 | Report status | Meaning |
 |---|---|

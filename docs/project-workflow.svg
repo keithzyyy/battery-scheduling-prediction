@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1190" viewBox="0 0 1080 1190" role="img" aria-labelledby="title description">
+  <title id="title">From historical electricity data to simulated battery trading</title>
+  <desc id="description">Five stages connect configuration, saved evidence and questions checked by automated tests. Ingest AEMO responses; validate and publish traceable data; tune settings on selected 2023 days; evaluate forecasts on 2024; freeze the choices and compare three trading strategies on 2025. Red dashed callouts describe test questions, not failures.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#64748b"/>
+    </marker>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #172b40; }
+      .title { font-size: 27px; font-weight: 700; }
+      .head { font-size: 15px; font-weight: 700; letter-spacing: 1px; }
+      .stage { fill: #f0f7fc; stroke: #8ab6d5; stroke-width: 1.5; }
+      .saved { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 1.2; }
+      .test { fill: #fff8f8; stroke: #b42332; stroke-width: 1.5; stroke-dasharray: 6 4; }
+      .stage-title { font-size: 22px; font-weight: 700; }
+      .body { font-size: 18px; }
+      .small { font-size: 17px; }
+      .file { font-family: Consolas, 'Courier New', monospace; font-size: 16px; font-weight: 700; }
+      .question { font-size: 18px; fill: #982331; }
+      .flow { fill: none; stroke: #64748b; stroke-width: 1.8; marker-end: url(#arrow); }
+      .callout { fill: none; stroke: #b42332; stroke-width: 1.2; stroke-dasharray: 5 4; }
+    </style>
+  </defs>
+  <rect width="1080" height="1190" fill="#fff"/>
+  <text class="title" x="26" y="38">From historical data to a trading decision</text>
+  <rect x="26" y="62" width="1028" height="64" rx="8" fill="#e9eff5"/>
+  <text class="body" x="44" y="88"><tspan font-weight="700">config.yml</tspan> chooses months, features, model candidates and trading policy.</text>
+  <text class="small" x="44" y="112">Run each stage through the Python CLI. Commands and links to the contracts are below.</text>
+  <text class="head" x="26" y="160">PIPELINE</text>
+  <text class="head" x="392" y="160">SAVED OUTPUTS (PATHS SIMPLIFIED)</text>
+  <text class="head" x="792" y="160" style="fill:#982331">QUESTIONS CHECKED BY TESTS</text>
+
+  <!-- Each row describes one pipeline and its outputs. Vertical arrows show the dependency order. -->
+  <rect class="stage" x="26" y="180" width="320" height="134" rx="8"/>
+  <text class="stage-title" x="44" y="211">1. Ingest historical data</text>
+  <text class="body" x="44" y="241"><tspan x="44">Fetch monthly AEMO responses.</tspan><tspan x="44" dy="26">Keep the original response bytes.</tspan></text>
+  <path class="flow" d="M346 247 H382"/>
+  <rect class="saved" x="392" y="180" width="350" height="134" rx="8"/>
+  <text class="file" x="410" y="211">data/raw/&lt;run-id&gt;/</text>
+  <text class="file" x="410" y="240">manifest.json</text>
+  <text class="small" x="410" y="263">Requests, source, dates and outcomes</text>
+  <text class="file" x="410" y="293">payloads/*.csv</text>
+  <path class="callout" d="M742 247 H782"/>
+  <rect class="test" x="792" y="180" width="262" height="134" rx="8"/>
+  <text class="question" x="808" y="216"><tspan x="808">Do failed requests preserve</tspan><tspan x="808" dy="27">successful downloads and</tspan><tspan x="808" dy="27">protect earlier runs?</tspan></text>
+  <path class="flow" d="M186 314 V334"/>
+
+  <rect class="stage" x="26" y="342" width="320" height="178" rx="8"/>
+  <text class="stage-title" x="44" y="374">2. Validate and publish</text>
+  <text class="body" x="44" y="405"><tspan x="44">Check fields, values and duplicates.</tspan><tspan x="44" dy="26">Align to five-minute slots;</tspan><tspan x="44" dy="26">missing prices stay missing.</tspan></text>
+  <text class="small" x="44" y="495">Retain earlier published versions.</text>
+  <path class="flow" d="M346 431 H382"/>
+  <rect class="saved" x="392" y="342" width="350" height="178" rx="8"/>
+  <text class="file" x="410" y="370">dataset.parquet</text>
+  <text class="small" x="410" y="393">Typed price and demand observations</text>
+  <text class="file" x="410" y="419">provenance.json</text>
+  <text class="small" x="410" y="442">Source, retrieval and validation rules</text>
+  <text class="small" x="410" y="474"><tspan class="file">Report</tspan> - checks, gaps and outcome</text>
+  <text class="small" x="410" y="503"><tspan class="file">current.json</tspan> - published version</text>
+  <path class="callout" d="M742 431 H782"/>
+  <rect class="test" x="792" y="342" width="262" height="178" rx="8"/>
+  <text class="question" x="808" y="382"><tspan x="808">Are invalid values and gaps</tspan><tspan x="808" dy="27">reported, and dataset/source</tspan><tspan x="808" dy="27">records paired correctly</tspan><tspan x="808" dy="27">before publication?</tspan></text>
+  <path class="flow" d="M186 520 V540"/>
+
+  <rect class="stage" x="26" y="548" width="320" height="148" rx="8"/>
+  <text class="stage-title" x="44" y="580">3. Tune settings on 2023</text>
+  <text class="body" x="44" y="610"><tspan x="44">Start with 2022 history.</tspan><tspan x="44" dy="26">Test settings on 36 selected days;</tspan><tspan x="44" dy="26">refit with actual history each day.</tspan></text>
+  <path class="flow" d="M346 622 H382"/>
+  <rect class="saved" x="392" y="548" width="350" height="148" rx="8"/>
+  <text class="file" x="410" y="577">model_runs/tuning/&lt;run-id&gt;/</text>
+  <text class="small" x="410" y="604"><tspan class="file">settings.json</tspan> - inputs/settings</text>
+  <text class="small" x="410" y="631">Candidate forecasts, errors and scores</text>
+  <text class="small" x="410" y="658"><tspan class="file">selection.json</tspan> - chosen settings</text>
+  <text class="small" x="410" y="682">List runs to choose a tuning ID.</text>
+  <path class="callout" d="M742 622 H782"/>
+  <rect class="test" x="792" y="548" width="262" height="148" rx="8"/>
+  <text class="question" x="808" y="582"><tspan x="808">Are future prices excluded,</tspan><tspan x="808" dy="27">and all candidate settings</tspan><tspan x="808" dy="27">scored on the same targets?</tspan></text>
+  <path class="flow" d="M186 696 V716"/>
+
+  <rect class="stage" x="26" y="724" width="320" height="146" rx="8"/>
+  <text class="stage-title" x="44" y="756">4. Evaluate on 2024</text>
+  <text class="body" x="44" y="787"><tspan x="44">Use the selected tuning ID.</tspan><tspan x="44" dy="26">Refit and forecast all 366 days;</tspan><tspan x="44" dy="26">compare with previous-day prices.</tspan></text>
+  <path class="flow" d="M346 797 H382"/>
+  <rect class="saved" x="392" y="724" width="350" height="146" rx="8"/>
+  <text class="file" x="410" y="753">evaluation_2024/&lt;run-id&gt;/</text>
+  <text class="small" x="410" y="780"><tspan class="file">settings.json</tspan> - parent/input versions</text>
+  <text class="file" x="410" y="807">predictions.parquet</text>
+  <text class="file" x="410" y="834">daily-metrics.csv</text>
+  <text class="small" x="410" y="858">Overall metrics and daily diagnostics</text>
+  <path class="callout" d="M742 797 H782"/>
+  <rect class="test" x="792" y="724" width="262" height="146" rx="8"/>
+  <text class="question" x="808" y="756"><tspan x="808">Are history versions reused,</tspan><tspan x="808" dy="27">and both forecasters scored</tspan><tspan x="808" dy="27">on the same complete days?</tspan></text>
+  <path class="flow" d="M186 870 V890"/>
+
+  <rect class="stage" x="26" y="898" width="320" height="154" rx="8"/>
+  <text class="stage-title" x="44" y="930">5. Trade and score on 2025</text>
+  <text class="body" x="44" y="961"><tspan x="44">Use the selected evaluation ID.</tspan><tspan x="44" dy="26">Freeze choices; forecast each day,</tspan><tspan x="44" dy="26">select windows, then score</tspan><tspan x="44" dy="26">three strategies on actual prices.</tspan></text>
+  <path class="flow" d="M346 975 H382"/>
+  <rect class="saved" x="392" y="898" width="350" height="154" rx="8"/>
+  <text class="file" x="410" y="927">final_2025/&lt;run-id&gt;/</text>
+  <text class="small" x="410" y="954"><tspan class="file">settings.json</tspan> - experiment record</text>
+  <text class="small" x="410" y="981"><tspan class="file">predictions.parquet</tspan> - prices</text>
+  <text class="small" x="410" y="1008"><tspan class="file">daily-trades.parquet</tspan> - actions/margins</text>
+  <text class="small" x="410" y="1035"><tspan class="file">summary.json</tspan> - common-day totals</text>
+  <path class="callout" d="M742 975 H782"/>
+  <rect class="test" x="792" y="898" width="262" height="154" rx="8"/>
+  <text class="question" x="808" y="930"><tspan x="808">Are trades feasible and fixed</tspan><tspan x="808" dy="27">before seeing actual prices?</tspan><tspan x="808" dy="27">Do unknown outcomes stay</tspan><tspan x="808" dy="27">missing rather than zero?</tspan></text>
+
+  <!-- Shared questions cover entrypoint and artifact-writing behavior across stages. -->
+  <rect class="test" x="26" y="1080" width="1028" height="80" rx="8"/>
+  <text class="question" x="44" y="1108"><tspan font-weight="700">Across all stages:</tspan> Do commands use the intended configuration and preserve failures?</text>
+  <text class="question" x="44" y="1137">Do failed writes preserve earlier results and prevent false completion records?</text>
+  <text class="small" x="26" y="1181">Model-run paths are under model_runs/. Test details and publication-failure rules are linked from the README.</text>
+</svg>

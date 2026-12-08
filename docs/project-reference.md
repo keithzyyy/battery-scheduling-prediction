@@ -1,7 +1,7 @@
 **Battery Scheduling: Offline Project Reference**
 
 **Date:** 7 November 2026
-**Last updated:** 30 November 2026
+**Last updated:** 8 December 2026
 **Status:** current offline reference; implementation and empirical evidence are linked separately.
 
 This document is the current reference for the smaller, offline project.
@@ -15,16 +15,28 @@ identifies synthetic teaching examples. **Proposed** identifies a recommendation
 that has not been adopted. **Open** identifies a choice or investigation still
 required. Numerical examples do not silently become project settings.
 
-**Progress as of 30 November 2026:** the
+**Progress as of 8 December 2026:** the
 [modelling spec](../specs/model-development.md) now records the five-minute
 midnight forecasting contract, 2022 initial fitting history, sampled 2023 tuning,
 2024 development evaluation, recursive HGB forecasts and fresh daily refitting.
-The [first](../notebooks/model_iteration.ipynb) and
-[second iteration](../notebooks/model_iteration_v2.ipynb) notebooks contain the
-saved evidence and comparison; the second configuration is selected for planning
-the final backtest, with no further model iteration for this MVP. Numerical
-battery settings and the final trading protocol remain open. This is modelling
-progress, not evidence that trading simulation or final-2025 evaluation is complete.
+The [public development results](results.md#2024-model-development) preserve
+both iterations' findings, recorded run identities and the decision to select
+the second configuration, with no further model iteration for this MVP. The
+[trading specification](../specs/trading-backtest.md) records the accepted and
+frozen battery, operating blocks, comparators, tie rules and scoring protocol.
+The trading module, entrypoint and test suite are implemented; the
+[public trading results](results.md#2025-trading-outcomes) explain the completed
+2025 comparison, with interactive inspection in the dashboard linked below.
+The [forecast diagnostics](../specs/forecast-diagnostics.md) workflow, entrypoint
+and focused tests are implemented. Its completed June 2025 batch is displayed in
+a second tab of the [local dashboard](../dashboards/trading_dashboard/README.md),
+using the same daily fitted models with recursive versus actual-fed price inputs.
+This explains the frozen experiment; it does not retune it or change its trades.
+The historical experiment, descriptive analysis and local reader-facing dashboard
+are implemented and have saved execution evidence. Independent reproduction and
+public deployment remain unverified. Saved results are not evidence of commercial
+viability or independent validation. Section 6 distinguishes completed work from
+remaining acceptance checks; implementation refactoring is deferred.
 
 **Contents**
 
@@ -101,9 +113,12 @@ required.
 The deliverables are a documented repository, reusable Python functions, a
 working notebook or script demonstrating the process, and explanatory results.
 Forecast resolution, development/final dates and the modelling choice are
-recorded in the [modelling spec](../specs/model-development.md). Numerical battery
-settings and trading rules remain open; their decision gates appear in the
-[ordered MVP checklist](#6-mvp-scope-completion-criteria-and-open-decisions).
+recorded in the [modelling spec](../specs/model-development.md). The accepted
+numerical battery settings, operating blocks and trading rules are recorded in
+the [trading spec](../specs/trading-backtest.md). The
+[ordered MVP checklist](#6-mvp-scope-completion-criteria-and-open-decisions)
+separates these settled decisions from implementation, reporting and reproduction
+acceptance work.
 
 # 3. Domain reference: from electricity to a scheduling decision
 
@@ -151,8 +166,10 @@ output and then subtract the same energy loss again as an additional cost.
 
 In this model, zero stored energy means the bottom of the **usable** storage
 range. It is not a claim that real battery cells should be physically depleted.
-Capacity values, efficiency values, and the allocation between charging and
-discharging losses remain open.
+For the accepted backtest, usable capacity is 2 MWh and charging/discharging
+efficiencies are each 0.95, giving round-trip efficiency 0.9025. These are fixed
+simulation settings, not measured properties of a specific commercial battery;
+see [the selected configuration](#35-agreed-fixed-battery-simplification).
 
 ## 3.2 Spot prices, AEMO, and the five-minute clock
 
@@ -241,7 +258,10 @@ policies, even when all use five-minute source prices:
 A continuous hour is one operating episode spanning twelve market intervals.
 It is not twelve independently selected charging episodes. Start times are
 another choice: a one-hour block could be restricted to whole hours or allowed
-to start at 01:05. The MVP's final duration/alignment is **open**.
+to start at 01:05. **Agreed for the final backtest:** select a charging duration
+of 1, 2 or 3 hours, followed by a fixed two-hour discharge, with whole-hour starts.
+Both blocks must fit within the operating day and may be adjacent. Five-minute
+start times and the other policy alternatives above are not selected settings.
 
 Keep the following concepts separate:
 
@@ -263,15 +283,28 @@ the cheapest five-minute slot inside it.
 
 ## 3.5 Agreed fixed-battery simplification
 
-**Agreed:** use one fixed battery configuration for the first experiment, with
+**Agreed:** use one fixed battery configuration for the final backtest, with
 one continuous charging block and one later continuous discharging block, or
 idle. Select the complete schedule at the decision time and keep it fixed for
-historical scoring. Block durations and permitted start times remain open.
+historical scoring. Charging length varies over 1, 2 and 3 hours; discharging
+length is fixed at two hours. Starts are whole hours. The
+[trading decision memo](../specs/trading-backtest.md#decision-memo) records these
+choices as accepted and frozen before final-period interpretation.
 
-The common-feasibility simplification relies on these assumptions:
+| Setting | Accepted value |
+|---|---|
+| Usable storage capacity | 2 MWh |
+| Maximum charging power | 1 MW drawn from the grid |
+| Maximum discharging power | 1 MW delivered to the grid |
+| Charging / discharging efficiency | 0.95 / 0.95; round-trip efficiency 0.9025 |
+| Wear cost | AUD 10 per MWh actually delivered to the grid |
+| Initial / final usable stored energy | Zero each operating day |
 
-- Every candidate charging block has the same configured duration, and every
-  candidate discharging block has the same configured duration.
+Feasibility for each candidate pair relies on these assumptions:
+
+- Each candidate has a specified charging duration and discharging duration,
+  following the configured duration choices. Varying length does not introduce
+  additional or non-contiguous charging/discharging episodes.
 - The same capacity and charging/discharging power limits apply to every pair.
 - Each target period starts empty and ends empty within the usable storage range.
 - Conversion efficiencies and wear cost per MWh are constant.
@@ -281,28 +314,46 @@ The common-feasibility simplification relies on these assumptions:
 - Power is constant within each chosen block; discharge starts at or after the
   charging block ends.
 
-The two duration values may be specified separately; they are fixed across
-candidates. Numerical settings are not adopted by this list.
+Hardware limits and efficiencies remain fixed across candidates; charging
+durations need not. The configuration above is selected for this experiment.
+Other numerical examples in this reference remain explicitly illustrative.
 
-Under these assumptions, calculate one common maximum feasible grid input
-$E_{\max}$ before comparing prices. It must fit the charging power/time limit,
-the output-side discharging power/time limit, and available storage capacity.
-For an empty battery, the compact bound is:
+Under these assumptions, calculate the maximum feasible grid input for each
+permitted duration combination before comparing its candidate windows. It must
+fit the charging power/time limit, the output-side discharging power/time limit,
+and available storage capacity. For candidate charging block $i$ and later
+discharging block $j$, starting empty:
 
 $$
-E_{\max}=\min\left(
-P_c^{\max}\Delta_c,\;
-\frac{P_d^{\max}\Delta_d}{\eta},\;
+E_{\max}(i,j)=\min\left(
+P_c^{\max}\Delta_{c,i},\;
+\frac{P_d^{\max}\Delta_{d,j}}{\eta},\;
 \frac{C}{\eta_c}
 \right).
 $$
 
 Here $P_c^{\max}$ and $P_d^{\max}$ are the respective MW limits,
-$\Delta_c$ and $\Delta_d$ are hours, and $C$ is usable MWh capacity.
+$\Delta_{c,i}$ and $\Delta_{d,j}$ are the candidate durations in hours,
+$C$ is usable MWh capacity, and $\eta=\eta_c\eta_d$.
 The second term uses grid output $\eta E$; the third uses storage increase
-$\eta_c E$. The charging/discharging loss allocation must be recorded once
-numerical settings are selected. If $E_{\max}=0$, no positive-quantity cycle is
-feasible.
+$\eta_c E$. The selected loss allocation is $\eta_c=\eta_d=0.95$.
+If $E_{\max}(i,j)=0$, that pair cannot transfer
+a positive quantity. Pairs with the same durations share the same feasible
+quantity under these assumptions; different duration combinations may not.
+Compare their total predicted dollar margins, not margin rates alone.
+
+For the selected two-hour discharge, the three charging-duration choices give:
+
+| Charging hours | Feasible grid input, MWh | Delivered grid output, MWh |
+|---:|---:|---:|
+| 1 | 1 | 0.9025 |
+| 2 | 2 | 1.805 |
+| 3 | $2/0.95$ (approximately 2.105263) | 1.9 |
+
+The one- and two-hour choices are limited by charging power; the three-hour
+choice is limited by usable capacity. These are consequences of the fixed
+settings, not separately selected quantities. The bounds can keep actual
+charging or discharging power below its maximum.
 
 The aim is a feasible comparison, not detailed battery engineering. Increasing
 capacity may do nothing for a five-minute policy if power already limits input.
@@ -342,21 +393,29 @@ yields only AUD 5.75 when the feasible draw is $1/12$ MWh.
 
 Because margin is linear in quantity, positive $m_{i,j}$ calls for the largest
 feasible input; otherwise idle is preferred, including a zero-margin tie.
-With the same positive $E_{\max}$ for every pair:
+Evaluate each pair at its own feasible quantity and rank total predicted margins:
 
 $$
 \underset{(i,j)\ \mathrm{feasible}}{\operatorname{argmax}}
-E_{\max}m_{i,j}
-=
-\underset{(i,j)\ \mathrm{feasible}}{\operatorname{argmax}}
-m_{i,j}.
+M_{i,j}\bigl(E_{\max}(i,j)\bigr)
+=\underset{(i,j)\ \mathrm{feasible}}{\operatorname{argmax}}
+E_{\max}(i,j)m_{i,j}.
 $$
 
-Calculate $E_{\max}$ once, score the feasible non-overlapping pairs, choose the
-highest positive rate, and use $E_{\max}$; otherwise remain idle. A deterministic
-tie rule between equally scoring positive pairs remains to be selected.
-Missing or invalid predictions are **unavailable**, not evidence that idle is
-economically optimal.
+Calculate feasible quantity per duration combination, score the permitted
+non-overlapping pairs, and select the highest positive total predicted margin;
+otherwise remain idle. Use that pair's feasible quantity and keep constant power
+within each block. Ranking by margin rate alone is equivalent only when the
+compared pairs have the same feasible quantity. Resolve exact positive-margin
+ties by earliest charging start, then earliest discharging start, then shortest
+charging duration. Use full-precision margins; display rounding does not create
+a tie. Idle when the best assessable margin is zero or negative.
+
+Assess only candidate pairs with finite forecasts throughout both blocks;
+missing predictions outside a candidate's blocks do not invalidate it. If
+missing forecasts prevent assessment of every permitted pair, the decision is
+**unavailable**, not deliberate idle. Model execution failures propagate rather
+than being converted into missing forecasts.
 
 This chooses the best predicted margin within the restricted policy. ML supplies
 prices; it is not itself the scheduler. Neither the formula nor a point prediction
@@ -380,7 +439,9 @@ For this example, use a 1 MW charging/discharging limit, 1 MWh usable capacity,
 and empty initial/final storage. To make the loss convention explicit, allocate
 all conversion loss to discharge: $\eta_c=1$, $\eta_d=0.9$, hence $\eta=0.9$.
 This is an illustrative accounting convention, not a measured battery property.
-Both blocks last one hour, so $E_{\max}=1$ MWh. Charge at 1 MW and discharge at
+Both blocks last one hour in this controlled example, so $E_{\max}(i,j)=1$ MWh
+for every candidate pair. This illustrates the fixed-duration special case,
+not a restriction on the accepted duration-choice policy. Charge at 1 MW and discharge at
 0.9 MW. Wear is AUD 10/MWh discharged, or AUD 9 for this cycle.
 
 Each row below gives the value for **every five-minute interval** within the
@@ -398,7 +459,8 @@ windows refer to day $D+1$.
 
 The predefined non-forecast heuristic charges 03:00-04:00 and discharges
 18:00-19:00. It does not inspect target-day actual prices when choosing actions.
-The heuristic is illustrative; the project's exact heuristic remains open.
+This heuristic is illustrative. The accepted final-backtest heuristic instead
+charges 02:00-04:00 and discharges 18:00-20:00, using the selected battery settings.
 
 ### Scenario A: five-minute forecasts and five-minute start times
 
@@ -533,8 +595,11 @@ times, and content identifiers/hashes; historical files may be revised.
 Record inclusion rules and coverage by period. Distinguish an absent record,
 a present null, a conflicting duplicate, and an invalid value. For an hourly
 price target, require twelve unique usable five-minute prices; do not silently
-average an incomplete hour. Whether to withhold, exclude, or otherwise handle
-incomplete examples remains open and must be fixed before final testing.
+average an incomplete hour. Hourly targets are an alternative, not the selected
+five-minute forecasting contract. For the selected trading backtest, retain
+missing observations: candidate selection checks forecast availability, while
+scoring checks actual prices only inside the already-selected blocks. See
+[coverage and missing outcomes](#45-metrics-coverage-and-limits-of-interpretation).
 
 Keep genuine price extremes. Demand aggregation, if used, is a summary of
 reported MW values, not automatically a measured energy total. Preserve original
@@ -594,14 +659,20 @@ Keep all targets for a decision together when assigning periods. At each
 simulated fitting boundary, training labels must already be available. The
 modelling spec selects 2022 initial history, sampled 2023 tuning and full-2024
 development evaluation, with 2025 operating days reserved for final evaluation.
-It defines observed-target tuning coverage and complete-day forecast/baseline
-comparison; trading eligibility still needs its own decision.
+It defines observed-target tuning coverage and complete-day 2024 forecast/baseline
+comparison. The trading spec separately defines common-day financial eligibility
+from the availability of all three strategies' realised outcomes.
 
 The development workflow uses fresh daily fits on expanding actual history,
 with selected constructor settings fixed throughout each replay. Freezing the
 procedure does not require retaining one fitted estimator for the whole year.
-Confirm the final history/refitting and source-version policy before evaluating
-2025; future actuals must never enter earlier decisions.
+For 2025, inherit the selected 2024 evaluation's recorded 2022-2024 source
+versions and capture current 2025 versions once at final-run preparation. Fit
+fresh at each midnight using expanding actual history available by that origin,
+including observations through settlement date D 00:00. Feature/model settings
+remain fixed; future actuals must never enter earlier decisions. The selected
+evaluation and its tuning reference are recorded in the trading spec and run
+metadata.
 
 Final-test outcomes must not guide repeated feature or policy selection. Failure
 analysis is legitimate, but improvements suggested by those outcomes belong to
@@ -613,15 +684,17 @@ The comparison has distinct roles:
 
 | Approach                                       | Role and current status                                                                        |
 | ---------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Non-forecast heuristic                         | Primary business comparator; exact rule remains open                                           |
-| Simple historical forecast plus scheduler      | Agreed transparent forecast comparator; weekly seasonal repetition is a working proposal       |
-| One fitted ML forecast plus the same scheduler | Evaluate the additional value of the learned forecasts                                         |
+| Non-forecast heuristic                         | Charge 02:00-04:00 and discharge 18:00-20:00 every day; no forecast-based idle rule                |
+| Simple historical forecast plus scheduler      | Previous-day seasonal-naive forecast: predict price ending at e using actual price ending at e minus one day |
+| One fitted ML forecast plus the same scheduler | Selected recursive HGB configuration, freshly fitted daily; assess the additional value of learned forecasts |
 | Idle                                           | Zero incremental-margin reference under the stated accounting                                  |
 | Perfect foresight                              | Optional hindsight benchmark under identical constraints; never an available operator strategy |
 
-A fixed charge/discharge pair selected only from development data is a proposed
-heuristic. It must not use target-day actuals to skip losing cycles. Define any
-idle rule and other settings before testing.
+The fixed heuristic follows its predefined daily windows, including days that
+later lose money; it does not use target-day actuals to skip losing cycles.
+The forecast-driven strategies use the same scheduler and trade only when an
+assessable pair has a strictly positive predicted margin. No assessable pair
+because of missing forecasts is an unavailable decision, not idle.
 
 Using the same scheduler for simple and ML forecasts helps distinguish forecast
 value from a change in scheduling policy. Beating the heuristic alone does not
@@ -642,16 +715,22 @@ on the same final historical period.
 ## 4.5 Metrics, coverage, and limits of interpretation
 
 Incremental realised margin against the heuristic is the central business
-outcome. A proposed report includes cumulative/average daily margin, matched-day
-differences, losing-day frequency, worst daily outcomes, and monthly breakdowns.
+outcome. The accepted saved summary includes common-date strategy totals,
+HGB-minus-baseline and HGB-minus-heuristic differences, and comparison coverage.
+Additional descriptive views can include cumulative/average daily margin,
+losing-day frequency, worst daily outcomes and monthly breakdowns.
 Use forecast error such as MAE/RMSE at the matching target resolution to diagnose
-behavior rather than as the sole success criterion. Exact metrics and breakdowns
-must be selected before final-test inspection.
+behavior rather than as the sole success criterion. Descriptive inspection of
+the final results does not authorize retuning the frozen model or trading policy.
 
-State how many days/hours support every comparison. Decide eligibility and
-missing-data treatment before scoring, and report exclusions and strategy
-availability. Compare common eligible dates where needed; do not silently remove
-bad outcomes or treat an unavailable strategy as earning a valid idle result.
+State how many days/intervals support every comparison. The accepted trading
+comparison uses only dates where all three strategies have calculated margins
+or known zeros from idle. Preserve excluded results and explanations separately.
+For a selected trade, any missing actual price inside its charging or discharging
+blocks makes its realised margin unknown; do not partially average or replace
+it with zero. Missing actuals outside those blocks do not prevent scoring.
+Calculated losses remain included. This financial comparison rule is distinct
+from forecast-error scoring on matched available five-minute observations.
 
 Explain whether gains concentrate in a few extreme events and where predictions
 select poor actions. Small event counts and a short seasonal window limit
@@ -674,41 +753,51 @@ The experiment should expose a clear chain without a general framework:
 
 Future actual prices belong to scoring, not scheduler inputs. A hindsight
 benchmark must be explicitly separate. Keep durations and timestamps explicit
-rather than embedding a global assumption of 24 outputs. Exact modules, schemas,
-and function signatures will follow the selected experiment contract.
+rather than embedding a global assumption of 24 outputs. Current interfaces and
+schemas are defined in the [modelling](../specs/model-development.md),
+[trading](../specs/trading-backtest.md) and
+[diagnostics](../specs/forecast-diagnostics.md) specifications. The main reusable
+modules are src/model_development.py, src/trading.py and src/forecast_diagnostics.py;
+entrypoint/ contains their command-line wrappers. Splitting the large modelling
+module and replacing private cross-module helper calls are maintenance work for
+a later iteration, not prerequisites for interpreting the completed experiment.
 
 Development notebooks may explore ingestion, preprocessing, and functions using
 small examples. Move stable reusable logic into Python modules and import it
 into the demonstration notebook/script. Do not maintain duplicate implementations
 of accounting or scheduling in different notebooks.
 
-One ML model implementation with limited experimentation is the intended scope;
-the algorithm and prediction objective are open. Scheduling needs representative
-predicted prices for its blocks. Prediction intervals may be a later reporting
+One HGB model family was developed through two iterations. The selected version
+uses absolute-error fitting and MAE-based parameter selection, as recorded in the
+modelling specification. Scheduling uses the resulting predicted prices for its
+blocks. Prediction intervals may be a later reporting
 addition, but are not required. Separate hourly intervals do not automatically
 define uncertainty for a selected cycle's margin or a risk-aware policy.
 
 ## 5.2 Reproducing an environment and an experimental result
 
-**Open:** environment manager/workflow, Python version, packages, version policy,
-and reproducibility artifact choices. Conda plus pip is the familiar workflow;
-uv was discussed but no migration was selected.
+The existing [environment.yml](../environment.yml) defines the local Conda
+development environment, including Python 3.12.16. The dashboard has a smaller
+[requirements.txt](../dashboards/trading_dashboard/requirements.txt) for viewing
+saved results. These recipes describe the working environment; neither is proof
+of a successful fresh-environment reproduction or a complete transitive lockfile.
 
-One proposed Conda/pip arrangement is:
+Recorded execution settings include seeds, selected features, model/battery
+settings, origins and source-version references. The selected dashboard snapshots
+make the final results inspectable without the original datasets. They do not
+make all historical source versions and upstream runs recoverable from Git.
 
-| Proposed artifact                          | Purpose                                                                   |
-| ------------------------------------------ | ------------------------------------------------------------------------- |
-| environment.yml                            | Record the Conda bootstrap, Python version, and pip requirement           |
-| requirements.txt                           | Maintained direct project dependencies                                    |
-| requirements-frozen.txt                    | Snapshot of installed Python packages including transitive versions       |
-| README                                     | Tested platform/tool versions and exact setup/data/execution instructions |
-| Experiment configuration and data manifest | Splits, seeds, settings, source identity, and input versions              |
+Expanding ingestion/validation configuration to 2022-2025 and running the README
+commands would test an end-to-end execution against the selected current source
+data. It would not by itself reproduce the recorded experiment: source revisions,
+historical file retention, environment differences and numerical tolerances must
+also be addressed. The current configuration still lists 2022 for those stages;
+this reconciliation does not change configuration or rerun the pipelines.
 
-These filenames are proposals, not files created by this reference. A pip freeze
-snapshot records installed packages; it does not calculate a solver-generated
-lockfile. [pip snapshot behavior][pip-freeze]. If Conda-managed packages are
-changed after pip installation, environment recreation may be necessary; keep
-the manager responsibilities explicit. [Conda and pip guidance][conda].
+A pip freeze snapshot records installed packages rather than computing a
+solver-generated lockfile. [pip snapshot behavior][pip-freeze]. If Conda-managed
+packages change after pip installation, recreation may be necessary; keep manager
+responsibilities explicit. [Conda and pip guidance][conda].
 
 Environment recreation alone does not reproduce a result. Record the data
 snapshot or acquisition recipe, source hashes/versions, interval conventions,
@@ -725,41 +814,46 @@ Do not claim cross-platform or exact numerical reproduction without checking it.
 The MVP combines the deliverables in [section 2](#2-what-the-finished-project-demonstrates)
 with the agreed simplifications in [section 3](#3-domain-reference-from-electricity-to-a-scheduling-decision)
 and the evaluation discipline in [section 4](#4-historical-experiment-methodology).
-The checklist is the work order: resolve a decision before implementing its
-dependent behavior. Items remain unchecked until their completion evidence exists;
-agreement on direction is not evidence that implementation has been completed.
+This checklist records evidence for the original work items. Checked means the
+stated implementation or historical execution has evidence; it does not mean
+independent reproduction, commercial validation or deployment. Item 16 remains
+open until a fresh-environment reproduction is actually performed and compared.
+The reconciled workflow uses forecast metrics for 2024 development and the frozen
+2025 run for the primary trading comparison. The older expectation of a separate
+development-period trading result is superseded; no executed 2024 trading
+evaluation is claimed here.
 
 - [X] **1. Establish the development environment.** Select and record the environment workflow, Python version, initial dependencies, and recreation instructions. **Evidence:** an isolated working environment and its documented recipe; see [reproducibility](#52-reproducing-an-environment-and-an-experimental-result).
 - [X] **2. Inspect the historical source data.** Confirm fields, region, units, timestamp conventions, categories, coverage, and availability limitations. **Evidence:** a source dictionary and coverage/quality assessment identifying unresolved lineage; see [source data](#41-source-data-grain-and-quality).
-- [ ] **3. Finalize the decision and resolution contract.** Select decision time, input cutoff, target horizon, forecast resolution, operating-block durations, and permitted start times. **Evidence:** recorded choices and an eligible/ineligible information example; see [policy alternatives](#34-scheduling-policies-and-separate-meanings-of-resolution) and [decision timing](#42-simulated-decision-time-and-point-in-time-availability).
-- [ ] **4. Finalize the fixed battery configuration.** Record capacity, charging/discharging power limits, efficiencies, wear cost, and initial/final stored energy; calculate and hand-check the common maximum feasible grid input. **Evidence:** one parameter set, loss convention, and feasible input/output/power calculation; see [fixed-battery assumptions](#35-agreed-fixed-battery-simplification).
-- [ ] **5. Define the historical populations and splits.** Record inclusion rules, required history, and chronological training, validation, and final-test boundaries. **Evidence:** exact dated populations with no target/label leakage at boundaries; see [development and final test](#43-development-and-final-historical-test).
-- [ ] **6. Define the comparison protocol.** Specify the non-forecast heuristic, simple historical forecast, fitting/refitting policy, metrics, common coverage, and invalid-data behavior before inspecting final-test outcomes. **Evidence:** definitions sufficient to reproduce all comparisons and distinguish idle from unavailable; see [comparators](#44-comparators-and-historical-scoring) and [metrics](#45-metrics-coverage-and-limits-of-interpretation).
-- [ ] **7. Prepare validated historical inputs.** Preserve source snapshots and provenance; implement the selected interval, aggregation, and completeness rules. **Evidence:** identified input versions and validation summaries covering keys, categories, missingness, and boundaries; see [source handling](#41-source-data-grain-and-quality).
-- [ ] **8. Verify scheduling and financial accounting.** Check known examples, efficiency and wear, power/capacity feasibility, negative prices, idle, and unavailable inputs. **Evidence:** small deterministic cases with expected actions and dollar amounts, including the selected policy's boundaries; see [margin calculation](#36-from-price-predictions-to-a-selected-schedule) and [worked scenarios](#37-two-worked-scenarios-from-prediction-to-historical-outcome).
-- [ ] **9. Complete the baseline historical experiment.** Produce actions and realised outcomes for the heuristic and simple forecast using shared accounting. **Evidence:** an end-to-end development-period result from eligible history to frozen actions to actual-price scoring; see [historical scoring](#44-comparators-and-historical-scoring). Build only the eligible history needed for the simple baseline at this stage.
-- [ ] **10. Construct point-in-time-safe modelling features.** Verify lookbacks, calendar features, and historical demand/price eligibility at each decision time. **Evidence:** inspected examples demonstrating cutoff-safe features and training-only fitted preprocessing; see [information eligibility](#42-simulated-decision-time-and-point-in-time-availability).
-- [ ] **11. Develop one ML forecasting model.** Make limited choices using training and validation data; evaluate both prediction quality and resulting schedules. **Evidence:** recorded model/features/objective and development comparisons against the established baselines; see [development](#43-development-and-final-historical-test).
-- [ ] **12. Freeze the final experiment.** Record the selected features, model, scheduler, baselines, battery settings, fitting procedure, and scoring rules. **Evidence:** a versioned configuration and the agreed final-fit procedure before examining final-test outcomes; see [evaluation boundaries](#43-development-and-final-historical-test).
-- [ ] **13. Run the final historical evaluation.** Generate and freeze each decision's actions before scoring them against actual prices. **Evidence:** saved predictions, actions, realised outcomes, and coverage on the defined final-test population; see [scoring sequence](#44-comparators-and-historical-scoring).
-- [ ] **14. Interpret the results.** Report incremental margin, forecast diagnostics, losses, comparison coverage, and conditions where the approach performs poorly. **Evidence:** matched comparisons and limitations without tuning the frozen experiment on the final test; see [interpretation](#45-metrics-coverage-and-limits-of-interpretation).
-- [ ] **15. Prepare the reader-facing demonstration.** Complete the README, explanatory notebook/script, charts, and an annotated example day. **Evidence:** a reader can follow the question, inputs, actions, outcomes, and limitations without this planning discussion; see [finished demonstration](#2-what-the-finished-project-demonstrates).
+- [X] **3. Finalize the decision and resolution contract.** Select decision time, input cutoff, target horizon, forecast resolution, operating-block durations, and permitted start times. **Evidence:** the accepted [trading decision memo](../specs/trading-backtest.md#decision-memo), [policy choices](#34-scheduling-policies-and-separate-meanings-of-resolution) and [information boundary](#42-simulated-decision-time-and-point-in-time-availability).
+- [X] **4. Finalize the fixed battery configuration.** Record capacity, charging/discharging power limits, efficiencies, wear cost, and initial/final stored energy; calculate and hand-check maximum feasible grid input for the permitted duration combinations. **Evidence:** the selected parameter set and duration-specific input/output calculation in [fixed-battery assumptions](#35-agreed-fixed-battery-simplification), with independent worked cases in the [trading spec](../specs/trading-backtest.md#5-how-will-we-know-it-is-correct).
+- [X] **5. Define the historical populations and splits.** The modelling specification records 2022 initial history, sampled 2023 tuning, 2024 development evaluation and the frozen 2025 final test. Boundary and future-observation checks are documented in its [verification record](../specs/model-development.md#verification-status-and-limits). Eligibility is under the stated availability assumptions, not independently reconstructed historical data vintages.
+- [X] **6. Define the comparison protocol.** Specify the non-forecast heuristic, simple historical forecast, fitting/refitting policy, metrics, common coverage, and invalid-data behavior before inspecting final-test outcomes. **Evidence:** the accepted [trading spec](../specs/trading-backtest.md), [comparators](#44-comparators-and-historical-scoring) and [coverage rules](#45-metrics-coverage-and-limits-of-interpretation), including idle versus unavailable outcomes.
+- [X] **7. Prepare validated historical inputs.** Ingestion, validation and shared observation preparation are implemented and were used by the completed runs. The [final settings](../model_runs/final_2025/b20f65587d4546d7b951fd7f8a7cd931/settings.json) record all 48 monthly 2022-2025 source versions. Those records provide traceability; source recovery from a fresh clone remains part of item 16.
+- [X] **8. Verify scheduling and financial accounting.** The [trading suite and execution record](../specs/trading-backtest.md#verification-status-and-interpretation-limits) cover feasible quantities, efficiencies, wear, negative prices, ties, idle and unavailable outcomes. The suite previously passed 213 cases; the [worked examples](#37-two-worked-scenarios-from-prediction-to-historical-outcome) explain the arithmetic. These are software checks, not independent financial validation.
+- [X] **9. Complete the baseline historical comparisons.** The previous-day price forecast was evaluated alongside HGB on the 2024 development period. Yesterday's-price trading and the fixed schedule were then scored with shared accounting in the frozen 2025 experiment. **Evidence:** the [v2 forecast results](results.md#second-iteration-lower-error-remaining-weaknesses) and [365-day trading summary](../model_runs/final_2025/b20f65587d4546d7b951fd7f8a7cd931/summary.json). This records the completed workflow, not a separate 2024 trading evaluation.
+- [X] **10. Construct cutoff-safe modelling features under the simulation assumptions.** Feature construction, shared categorical representation and recursive state are implemented. The specification's worked examples and [modelling tests](../specs/model-development.md#verification-status-and-limits) check lookbacks, rolling/profile arithmetic, missing values and independence from future observations. Historical source-publication timing remains an explicit limitation.
+- [X] **11. Develop one ML forecasting model.** Two bounded HGB iterations used 2023 tuning and 2024 forecast evaluation, with the selected features, loss and constructor settings recorded in the [iteration history](../specs/model-development.md). Resulting trading schedules were assessed in the later frozen 2025 comparison; they were not an unrecorded 2024 tuning objective.
+- [X] **12. Freeze the final experiment.** Record the selected features, model, scheduler, baselines, battery settings, fitting procedure, and scoring rules. **Evidence:** the selected evaluation/tuning reference and fixed settings in the [trading decision memo](../specs/trading-backtest.md#decision-memo), plus the [source-version and daily-fit policy](#43-development-and-final-historical-test). Final-period findings must not reopen those choices.
+- [X] **13. Run the final historical evaluation.** The [saved summary](../model_runs/final_2025/b20f65587d4546d7b951fd7f8a7cd931/summary.json), predictions and daily trades cover all 365 operating days of 2025, with all 365 eligible for comparison. Aggregation of the saved outcomes agrees with the recorded strategy totals. This is completed historical execution, not independent regeneration.
+- [X] **14. Interpret the results.** The [public results summary](results.md#2025-trading-outcomes) and [dashboard](../dashboards/trading_dashboard/README.md) expose annual shortfalls, trading/idle contributions, monthly and daily differences, selected-window errors and comparison coverage. The [June diagnostic batch](../specs/forecast-diagnostics.md#verification-status) investigates forecast-input behavior without changing frozen trades. Interpretations are descriptive and limited to the investigated populations.
+- [X] **15. Prepare the local reader-facing demonstration.** The [README](../README.md), overview image and both dashboard tabs explain the question, inputs, selected actions, outcomes and limitations, with inspectable example days. Local interaction checks are recorded in the [diagnostics specification](../specs/forecast-diagnostics.md#verification-status). Public hosting and fresh-platform verification remain separate from this local deliverable.
 - [ ] **16. Verify reproduction and completion.** Recreate the environment, execute the documented experiment, compare outputs, and state assumptions, limitations, and excluded costs. **Evidence:** an actual reproduction record with tested platform and completed acceptance checks; see [reproduction](#52-reproducing-an-environment-and-an-experimental-result). A negative business result is acceptable.
 
-Some checklist entries combine completed modelling work with outstanding trading
-requirements and therefore remain unchecked. The linked modelling spec and
-notebooks provide the modelling evidence, not completion evidence for financial
-simulation. Remaining choices include numerical battery settings, block durations,
-permitted starts, trading baselines/coverage and the final frozen protocol. The
-synthetic examples do not resolve those choices.
+The timing, battery settings, operating blocks, comparators, coverage and final
+frozen procedure are settled by the linked specifications. The selected four
+trading files and five June diagnostic files are committed for the local
+dashboard; public deployment is unverified. Reproduction evidence remains open
+under item 16. The synthetic teaching examples illustrate mechanics under their
+own assumptions; they do not redefine the accepted backtest configuration.
 
 # 7. Delivery sequence and deferred extensions
 
 ## 7.1 Provisional delivery sequence
 
-The phases below summarize the checklist rather than create a competing work
-order. Actual dates and time boxes follow data feasibility and available time;
-the original one-to-two-week ambition is not a guarantee.
+The phases below describe the original delivery sequence rather than a current
+list of unstarted work. Section 6 records completion evidence. The original
+one-to-two-week ambition is not a guarantee.
 
 | Phase                                    | Checklist steps | Useful outcome before proceeding                                           |
 | ---------------------------------------- | --------------- | -------------------------------------------------------------------------- |
@@ -783,6 +877,8 @@ external weather/supply/forecast sources, multiple regions, multiple separated
 operating episodes, multi-day inventory, quantity-dependent efficiencies or
 degradation, general optimization solvers, extensive model searches, required
 quantile outputs, automatic retraining, and experiment-tracking infrastructure.
+Maintenance refactoring of the large modelling module and its private helper
+dependencies is also deferred; it does not change the frozen experiment's results.
 
 The same modest software boundaries can support later extensions, but they are
 not permission to build them now. Multiple battery scenarios are optional later

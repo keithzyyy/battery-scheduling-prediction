@@ -1,0 +1,398 @@
+{
+  "evaluation_id": "f4eb7d9fb1464176a86a3294054d2178",
+  "tuning_reference": {
+    "run_id": "6d5add59a0c24cc2a7957ae8ec6c7318",
+    "candidate_id": "3"
+  },
+  "label": "hgb-absolute-l2-v2",
+  "region": "VIC1",
+  "fitting_start": "2022-01-01T00:00:00+10:00",
+  "feature_config": {
+    "calendar_features": [
+      "hour",
+      "weekday",
+      "month"
+    ],
+    "calendar_interactions": [
+      "noon_second_half_year",
+      "midyear_evening"
+    ],
+    "price_lags": [
+      1,
+      12,
+      288,
+      2016
+    ],
+    "price_window": 288,
+    "price_statistics": [
+      "mean",
+      "median",
+      "std",
+      "range",
+      "iqr"
+    ],
+    "demand_lags_days": [
+      1
+    ],
+    "condition_window": 288,
+    "price_conditions": [
+      "zero",
+      "negative",
+      "above_high",
+      "below_low"
+    ],
+    "high_price_threshold": 1000.0,
+    "low_price_threshold": -50.0,
+    "calendar_profile_keys": [
+      "month_interval_start",
+      "hour_interval_start"
+    ],
+    "calendar_profile_min_observations": 1,
+    "profile_statistics": [
+      "mean",
+      "median",
+      "count"
+    ]
+  },
+  "predictor_columns": [
+    "hour_interval_start",
+    "day_of_week_interval_start",
+    "month_interval_start",
+    "noon_second_half_year_interval_start",
+    "midyear_evening_interval_start",
+    "rrp_lag_1",
+    "rrp_lag_12",
+    "rrp_lag_288",
+    "rrp_lag_2016",
+    "rrp_mean_288",
+    "rrp_median_288",
+    "rrp_std_288",
+    "rrp_range_288",
+    "rrp_iqr_288",
+    "demand_lag_1d",
+    "rrp_zero_fraction_288",
+    "rrp_negative_fraction_288",
+    "rrp_above_1000_fraction_288",
+    "rrp_below_-50_fraction_288",
+    "rrp_profile_mean",
+    "rrp_profile_median",
+    "rrp_profile_count"
+  ],
+  "parameters": {
+    "categorical_features": "from_dtype",
+    "early_stopping": false,
+    "interaction_cst": null,
+    "l2_regularization": 0.1,
+    "learning_rate": 0.1,
+    "loss": "absolute_error",
+    "max_bins": 255,
+    "max_depth": null,
+    "max_features": 1.0,
+    "max_iter": 100,
+    "max_leaf_nodes": 31,
+    "min_samples_leaf": 20,
+    "monotonic_cst": null,
+    "n_iter_no_change": 10,
+    "quantile": null,
+    "random_state": 42,
+    "scoring": "loss",
+    "tol": 1e-07,
+    "validation_fraction": 0.1,
+    "verbose": 0,
+    "warm_start": false
+  },
+  "source_versions": [
+    {
+      "partition_id": "2022-01-VIC1",
+      "version": "ad5a8ca03e404f95969111eab1a1cc24",
+      "dataset_path": "data/validation/datasets/2022-01-VIC1/versions/ad5a8ca03e404f95969111eab1a1cc24/dataset.parquet"
+    },
+    {
+      "partition_id": "2022-02-VIC1",
+      "version": "ad5a8ca03e404f95969111eab1a1cc24",
+      "dataset_path": "data/validation/datasets/2022-02-VIC1/versions/ad5a8ca03e404f95969111eab1a1cc24/dataset.parquet"
+    },
+    {
+      "partition_id": "2022-03-VIC1",
+      "version": "ad5a8ca03e404f95969111eab1a1cc24",
+      "dataset_path": "data/validation/datasets/2022-03-VIC1/versions/ad5a8ca03e404f95969111eab1a1cc24/dataset.parquet"
+    },
+    {
+      "partition_id": "2022-04-VIC1",
+      "version": "ad5a8ca03e404f95969111eab1a1cc24",
+      "dataset_path": "data/validation/datasets/2022-04-VIC1/versions/ad5a8ca03e404f95969111eab1a1cc24/dataset.parquet"
+    },
+    {
+      "partition_id": "2022-05-VIC1",
+      "version": "ad5a8ca03e404f95969111eab1a1cc24",
+      "dataset_path": "data/validation/datasets/2022-05-VIC1/versions/ad5a8ca03e404f95969111eab1a1cc24/dataset.parquet"
+    },
+    {
+      "partition_id": "2022-06-VIC1",
+      "version": "ad5a8ca03e404f95969111eab1a1cc24",
+      "dataset_path": "data/validation/datasets/2022-06-VIC1/versions/ad5a8ca03e404f95969111eab1a1cc24/dataset.parquet"
+    },
+    {
+      "partition_id": "2022-07-VIC1",
+      "version": "ad5a8ca03e404f95969111eab1a1cc24",
+      "dataset_path": "data/validation/datasets/2022-07-VIC1/versions/ad5a8ca03e404f95969111eab1a1cc24/dataset.parquet"
+    },
+    {
+      "partition_id": "2022-08-VIC1",
+      "version": "ad5a8ca03e404f95969111eab1a1cc24",
+      "dataset_path": "data/validation/datasets/2022-08-VIC1/versions/ad5a8ca03e404f95969111eab1a1cc24/dataset.parquet"
+    },
+    {
+      "partition_id": "2022-09-VIC1",
+      "version": "ad5a8ca03e404f95969111eab1a1cc24",
+      "dataset_path": "data/validation/datasets/2022-09-VIC1/versions/ad5a8ca03e404f95969111eab1a1cc24/dataset.parquet"
+    },
+    {
+      "partition_id": "2022-10-VIC1",
+      "version": "ad5a8ca03e404f95969111eab1a1cc24",
+      "dataset_path": "data/validation/datasets/2022-10-VIC1/versions/ad5a8ca03e404f95969111eab1a1cc24/dataset.parquet"
+    },
+    {
+      "partition_id": "2022-11-VIC1",
+      "version": "ad5a8ca03e404f95969111eab1a1cc24",
+      "dataset_path": "data/validation/datasets/2022-11-VIC1/versions/ad5a8ca03e404f95969111eab1a1cc24/dataset.parquet"
+    },
+    {
+      "partition_id": "2022-12-VIC1",
+      "version": "ad5a8ca03e404f95969111eab1a1cc24",
+      "dataset_path": "data/validation/datasets/2022-12-VIC1/versions/ad5a8ca03e404f95969111eab1a1cc24/dataset.parquet"
+    },
+    {
+      "partition_id": "2023-01-VIC1",
+      "version": "3097b99a820342a39940a77f19a15da9",
+      "dataset_path": "data/validation/datasets/2023-01-VIC1/versions/3097b99a820342a39940a77f19a15da9/dataset.parquet"
+    },
+    {
+      "partition_id": "2023-02-VIC1",
+      "version": "3097b99a820342a39940a77f19a15da9",
+      "dataset_path": "data/validation/datasets/2023-02-VIC1/versions/3097b99a820342a39940a77f19a15da9/dataset.parquet"
+    },
+    {
+      "partition_id": "2023-03-VIC1",
+      "version": "3097b99a820342a39940a77f19a15da9",
+      "dataset_path": "data/validation/datasets/2023-03-VIC1/versions/3097b99a820342a39940a77f19a15da9/dataset.parquet"
+    },
+    {
+      "partition_id": "2023-04-VIC1",
+      "version": "3097b99a820342a39940a77f19a15da9",
+      "dataset_path": "data/validation/datasets/2023-04-VIC1/versions/3097b99a820342a39940a77f19a15da9/dataset.parquet"
+    },
+    {
+      "partition_id": "2023-05-VIC1",
+      "version": "3097b99a820342a39940a77f19a15da9",
+      "dataset_path": "data/validation/datasets/2023-05-VIC1/versions/3097b99a820342a39940a77f19a15da9/dataset.parquet"
+    },
+    {
+      "partition_id": "2023-06-VIC1",
+      "version": "3097b99a820342a39940a77f19a15da9",
+      "dataset_path": "data/validation/datasets/2023-06-VIC1/versions/3097b99a820342a39940a77f19a15da9/dataset.parquet"
+    },
+    {
+      "partition_id": "2023-07-VIC1",
+      "version": "3097b99a820342a39940a77f19a15da9",
+      "dataset_path": "data/validation/datasets/2023-07-VIC1/versions/3097b99a820342a39940a77f19a15da9/dataset.parquet"
+    },
+    {
+      "partition_id": "2023-08-VIC1",
+      "version": "3097b99a820342a39940a77f19a15da9",
+      "dataset_path": "data/validation/datasets/2023-08-VIC1/versions/3097b99a820342a39940a77f19a15da9/dataset.parquet"
+    },
+    {
+      "partition_id": "2023-09-VIC1",
+      "version": "3097b99a820342a39940a77f19a15da9",
+      "dataset_path": "data/validation/datasets/2023-09-VIC1/versions/3097b99a820342a39940a77f19a15da9/dataset.parquet"
+    },
+    {
+      "partition_id": "2023-10-VIC1",
+      "version": "3097b99a820342a39940a77f19a15da9",
+      "dataset_path": "data/validation/datasets/2023-10-VIC1/versions/3097b99a820342a39940a77f19a15da9/dataset.parquet"
+    },
+    {
+      "partition_id": "2023-11-VIC1",
+      "version": "3097b99a820342a39940a77f19a15da9",
+      "dataset_path": "data/validation/datasets/2023-11-VIC1/versions/3097b99a820342a39940a77f19a15da9/dataset.parquet"
+    },
+    {
+      "partition_id": "2023-12-VIC1",
+      "version": "3097b99a820342a39940a77f19a15da9",
+      "dataset_path": "data/validation/datasets/2023-12-VIC1/versions/3097b99a820342a39940a77f19a15da9/dataset.parquet"
+    },
+    {
+      "partition_id": "2024-01-VIC1",
+      "version": "3097b99a820342a39940a77f19a15da9",
+      "dataset_path": "data/validation/datasets/2024-01-VIC1/versions/3097b99a820342a39940a77f19a15da9/dataset.parquet"
+    },
+    {
+      "partition_id": "2024-02-VIC1",
+      "version": "3097b99a820342a39940a77f19a15da9",
+      "dataset_path": "data/validation/datasets/2024-02-VIC1/versions/3097b99a820342a39940a77f19a15da9/dataset.parquet"
+    },
+    {
+      "partition_id": "2024-03-VIC1",
+      "version": "3097b99a820342a39940a77f19a15da9",
+      "dataset_path": "data/validation/datasets/2024-03-VIC1/versions/3097b99a820342a39940a77f19a15da9/dataset.parquet"
+    },
+    {
+      "partition_id": "2024-04-VIC1",
+      "version": "3097b99a820342a39940a77f19a15da9",
+      "dataset_path": "data/validation/datasets/2024-04-VIC1/versions/3097b99a820342a39940a77f19a15da9/dataset.parquet"
+    },
+    {
+      "partition_id": "2024-05-VIC1",
+      "version": "3097b99a820342a39940a77f19a15da9",
+      "dataset_path": "data/validation/datasets/2024-05-VIC1/versions/3097b99a820342a39940a77f19a15da9/dataset.parquet"
+    },
+    {
+      "partition_id": "2024-06-VIC1",
+      "version": "3097b99a820342a39940a77f19a15da9",
+      "dataset_path": "data/validation/datasets/2024-06-VIC1/versions/3097b99a820342a39940a77f19a15da9/dataset.parquet"
+    },
+    {
+      "partition_id": "2024-07-VIC1",
+      "version": "3097b99a820342a39940a77f19a15da9",
+      "dataset_path": "data/validation/datasets/2024-07-VIC1/versions/3097b99a820342a39940a77f19a15da9/dataset.parquet"
+    },
+    {
+      "partition_id": "2024-08-VIC1",
+      "version": "3097b99a820342a39940a77f19a15da9",
+      "dataset_path": "data/validation/datasets/2024-08-VIC1/versions/3097b99a820342a39940a77f19a15da9/dataset.parquet"
+    },
+    {
+      "partition_id": "2024-09-VIC1",
+      "version": "3097b99a820342a39940a77f19a15da9",
+      "dataset_path": "data/validation/datasets/2024-09-VIC1/versions/3097b99a820342a39940a77f19a15da9/dataset.parquet"
+    },
+    {
+      "partition_id": "2024-10-VIC1",
+      "version": "3097b99a820342a39940a77f19a15da9",
+      "dataset_path": "data/validation/datasets/2024-10-VIC1/versions/3097b99a820342a39940a77f19a15da9/dataset.parquet"
+    },
+    {
+      "partition_id": "2024-11-VIC1",
+      "version": "3097b99a820342a39940a77f19a15da9",
+      "dataset_path": "data/validation/datasets/2024-11-VIC1/versions/3097b99a820342a39940a77f19a15da9/dataset.parquet"
+    },
+    {
+      "partition_id": "2024-12-VIC1",
+      "version": "3097b99a820342a39940a77f19a15da9",
+      "dataset_path": "data/validation/datasets/2024-12-VIC1/versions/3097b99a820342a39940a77f19a15da9/dataset.parquet"
+    },
+    {
+      "partition_id": "2025-01-VIC1",
+      "version": "3097b99a820342a39940a77f19a15da9",
+      "dataset_path": "data/validation/datasets/2025-01-VIC1/versions/3097b99a820342a39940a77f19a15da9/dataset.parquet"
+    },
+    {
+      "partition_id": "2025-02-VIC1",
+      "version": "3097b99a820342a39940a77f19a15da9",
+      "dataset_path": "data/validation/datasets/2025-02-VIC1/versions/3097b99a820342a39940a77f19a15da9/dataset.parquet"
+    },
+    {
+      "partition_id": "2025-03-VIC1",
+      "version": "3097b99a820342a39940a77f19a15da9",
+      "dataset_path": "data/validation/datasets/2025-03-VIC1/versions/3097b99a820342a39940a77f19a15da9/dataset.parquet"
+    },
+    {
+      "partition_id": "2025-04-VIC1",
+      "version": "3097b99a820342a39940a77f19a15da9",
+      "dataset_path": "data/validation/datasets/2025-04-VIC1/versions/3097b99a820342a39940a77f19a15da9/dataset.parquet"
+    },
+    {
+      "partition_id": "2025-05-VIC1",
+      "version": "3097b99a820342a39940a77f19a15da9",
+      "dataset_path": "data/validation/datasets/2025-05-VIC1/versions/3097b99a820342a39940a77f19a15da9/dataset.parquet"
+    },
+    {
+      "partition_id": "2025-06-VIC1",
+      "version": "3097b99a820342a39940a77f19a15da9",
+      "dataset_path": "data/validation/datasets/2025-06-VIC1/versions/3097b99a820342a39940a77f19a15da9/dataset.parquet"
+    },
+    {
+      "partition_id": "2025-07-VIC1",
+      "version": "3097b99a820342a39940a77f19a15da9",
+      "dataset_path": "data/validation/datasets/2025-07-VIC1/versions/3097b99a820342a39940a77f19a15da9/dataset.parquet"
+    },
+    {
+      "partition_id": "2025-08-VIC1",
+      "version": "3097b99a820342a39940a77f19a15da9",
+      "dataset_path": "data/validation/datasets/2025-08-VIC1/versions/3097b99a820342a39940a77f19a15da9/dataset.parquet"
+    },
+    {
+      "partition_id": "2025-09-VIC1",
+      "version": "3097b99a820342a39940a77f19a15da9",
+      "dataset_path": "data/validation/datasets/2025-09-VIC1/versions/3097b99a820342a39940a77f19a15da9/dataset.parquet"
+    },
+    {
+      "partition_id": "2025-10-VIC1",
+      "version": "3097b99a820342a39940a77f19a15da9",
+      "dataset_path": "data/validation/datasets/2025-10-VIC1/versions/3097b99a820342a39940a77f19a15da9/dataset.parquet"
+    },
+    {
+      "partition_id": "2025-11-VIC1",
+      "version": "3097b99a820342a39940a77f19a15da9",
+      "dataset_path": "data/validation/datasets/2025-11-VIC1/versions/3097b99a820342a39940a77f19a15da9/dataset.parquet"
+    },
+    {
+      "partition_id": "2025-12-VIC1",
+      "version": "3097b99a820342a39940a77f19a15da9",
+      "dataset_path": "data/validation/datasets/2025-12-VIC1/versions/3097b99a820342a39940a77f19a15da9/dataset.parquet"
+    }
+  ],
+  "schema_version": 1,
+  "run_id": "9f49f330db75492fbd9b7e72ec7d3f56",
+  "stage": "forecast_diagnostics",
+  "created_at": "2026-12-07T11:24:00.391907+00:00",
+  "parent_trading_run_id": "b20f65587d4546d7b951fd7f8a7cd931",
+  "origins": [
+    "2025-06-01T00:00:00+10:00",
+    "2025-06-02T00:00:00+10:00",
+    "2025-06-03T00:00:00+10:00",
+    "2025-06-04T00:00:00+10:00",
+    "2025-06-05T00:00:00+10:00",
+    "2025-06-06T00:00:00+10:00",
+    "2025-06-07T00:00:00+10:00",
+    "2025-06-08T00:00:00+10:00",
+    "2025-06-09T00:00:00+10:00",
+    "2025-06-10T00:00:00+10:00",
+    "2025-06-11T00:00:00+10:00",
+    "2025-06-12T00:00:00+10:00",
+    "2025-06-13T00:00:00+10:00",
+    "2025-06-14T00:00:00+10:00",
+    "2025-06-15T00:00:00+10:00",
+    "2025-06-16T00:00:00+10:00",
+    "2025-06-17T00:00:00+10:00",
+    "2025-06-18T00:00:00+10:00",
+    "2025-06-19T00:00:00+10:00",
+    "2025-06-20T00:00:00+10:00",
+    "2025-06-21T00:00:00+10:00",
+    "2025-06-22T00:00:00+10:00",
+    "2025-06-23T00:00:00+10:00",
+    "2025-06-24T00:00:00+10:00",
+    "2025-06-25T00:00:00+10:00",
+    "2025-06-26T00:00:00+10:00",
+    "2025-06-27T00:00:00+10:00",
+    "2025-06-28T00:00:00+10:00",
+    "2025-06-29T00:00:00+10:00",
+    "2025-06-30T00:00:00+10:00"
+  ],
+  "permutation": {
+    "n_repeats": 10,
+    "random_state": 42
+  },
+  "reconstruction_tolerance": {
+    "rtol": 1e-08,
+    "atol": 1e-06
+  },
+  "software_versions": {
+    "python": "3.12.16",
+    "numpy": "2.5.4",
+    "pandas": "3.0.6",
+    "scikit_learn": "1.9.1",
+    "pyarrow": "26.0.0"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "run_id": "9f49f330db75492fbd9b7e72ec7d3f56",
+  "stage": "forecast_diagnostics",
+  "parent_trading_run_id": "b20f65587d4546d7b951fd7f8a7cd931",
+  "status": "completed",
+  "completed_at": "2026-12-07T12:07:49.462145+00:00",
+  "n_requested_days": 30,
+  "n_completed_days": 30,
+  "n_days_with_metrics": 30,
+  "n_days_with_importance": 30,
+  "n_prediction_rows": 8640,
+  "n_pfi_scored": 8640,
+  "n_benchmark_scored": 8640,
+  "total_elapsed_seconds": 2641.420820599422
+}

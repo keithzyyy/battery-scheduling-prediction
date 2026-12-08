@@ -1,12 +1,12 @@
 # Model development specification
 
 Status: Implemented
-Last updated: 2026-11-30
+Last updated: 2026-12-08
 
 The engine, tuning/evaluation orchestration, versioned artifacts and terminal
 listing are implemented in [src/model_development.py](../src/model_development.py)
-and the entrypoints described in section 3. The
-[notebook prototype](../notebooks/model_development.ipynb) remains exploratory.
+and the entrypoints described in section 3. Local notebook prototypes remain
+exploratory; the source interfaces define the reusable implementation.
 Permanent engine and workflow tests are implemented; section 5 records their
 coverage and verification. Implementation status does not establish predictive quality
 or a verified full-year evaluation; section 5 distinguishes the evidence.
@@ -98,15 +98,15 @@ and the [project reference](../docs/project-reference.md) for the wider objectiv
   overpredictions contributing much of the absolute error. This motivated testing
   absolute-error training and regularization rather than assuming that more
   leaves or new features would solve the problem. The
-  [first analysis notebook](../notebooks/model_iteration.ipynb#findings-and-next-iteration)
-  records the diagnostics and reasons for retaining other settings.
+  [first-iteration results](../docs/results.md#first-iteration-large-overpredictions)
+  preserve the main diagnostics and the bounded next-iteration rationale.
 - **Iteration 2: assess the revised configuration.** All four candidates used
   absolute-error loss, combining the same 15/31 leaf counts with L2 values 0/0.1.
   The selected configuration's saved 2024 results show lower MAE and RMSE than
   both the first HGB iteration and baseline. Local five-minute direction agreement
   remains weaker than baseline, and large price changes remain difficult. The
-  [second analysis notebook](../notebooks/model_iteration_v2.ipynb#findings-and-decision-before-the-final-backtest)
-  contains the numerical comparison, plots and interpretation limits. These
+  [second-iteration results](../docs/results.md#second-iteration-lower-error-remaining-weaknesses)
+  preserve the numerical comparison and interpretation limits. These
   results do not isolate the contribution of loss versus regularization, or
   establish equality of recorded source versions between the runs.
 - **Accepted stopping decision:** use the second iteration as the selected
@@ -1235,14 +1235,14 @@ is reported separately; this test change does not authorize a source fix.
 
 ### Verification status and limits
 
-- **Saved annual evaluation evidence reviewed on 2026-11-30:** the two
-  [iteration notebooks](../notebooks/model_iteration.ipynb) and
-  [v2 comparison](../notebooks/model_iteration_v2.ipynb) identify their tuning
-  and evaluation runs and record 366 eligible 2024 operating days and 105,408
-  scored targets per evaluation. Their summaries report the forecast metrics
-  underlying the retrospective history above. This is saved-output evidence,
-  not a new execution, an inspection of ignored run artifacts, a source-version
-  equality check or independent validation of predictive/trading performance.
+- **Saved annual evaluation evidence reviewed on 2026-11-30:** local analysis
+  outputs recorded 366 eligible 2024 operating days and 105,408 scored targets
+  per evaluation. The [public 2024 results](../docs/results.md#2024-model-development)
+  now preserve their forecast metrics, tuning/evaluation identities and main
+  interpretations. The underlying 2024 evaluation artifacts are not included in
+  the dashboard snapshot. This remains saved-output evidence, not a newly
+  executed evaluation, a source-version equality check or independent validation
+  of predictive/trading performance.
 - **User-reported execution on 2026-11-26:** the user reported running a tuning
   execution and its corresponding evaluation. This task did not
   inspect those working run artifacts, completion status, configured origins or results. It

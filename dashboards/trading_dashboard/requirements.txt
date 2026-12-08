@@ -1,0 +1,6 @@
+streamlit==1.67.0
+altair==6.3.0
+matplotlib==3.11.2
+numpy==2.5.4
+pandas==3.0.6
+pyarrow==26.0.0

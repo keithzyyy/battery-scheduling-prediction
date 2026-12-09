@@ -49,7 +49,7 @@ costs are excluded, so these figures are not full investment returns.
 
 ## Explore the 2025 trading results
 
-The dashboard lets you explore the trading simulation across all 365 days in
+[This dashboard](https://battery-scheduling-prediction-trading-experiment.streamlit.app/) lets you explore the trading simulation across all 365 days in
 2025. Compare the strategies over a period, then select a day to see its prices,
 chosen charging/discharging windows and realised margins.
 
@@ -70,7 +70,6 @@ June diagnostic files. Viewing them needs no training datasets, fitting or new
 simulation. Other runs and original datasets remain ignored.
 See the [dashboard guide](dashboards/trading_dashboard/README.md) and
 [data sources and AEMO attribution](dashboards/trading_dashboard/DATA_SOURCES.md).
-A public deployment link will be added when available.
 
 ## How does the experiment work?
 

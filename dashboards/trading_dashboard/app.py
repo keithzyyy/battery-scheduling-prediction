@@ -119,6 +119,16 @@ def show_figure(figure: Figure, *, alt: str | None = None) -> None:
         plt.close(figure)
 
 
+def show_margin_card(label: str, amount: str) -> None:
+    """Keep complete margin labels and amounts visible inside a growing card."""
+    # Metric widgets ellipsize both labels and values when space is tight.
+    # Ordinary text and a heading can wrap instead, without shortening the
+    # financial amount or requiring the viewer to change browser zoom.
+    with st.container(border=True):
+        st.markdown(label)
+        st.subheader(amount, anchor=False)
+
+
 def show_metrics(rows: pd.DataFrame, title: str, *, key: str) -> None:
     """Show ranked accuracy for one scope without changing its scoring population."""
     st.markdown(f"**{title}**")
@@ -346,11 +356,13 @@ def show_trading_results(run: dict[str, object]) -> None:
     with overview:
         st.header("Trading outcomes across the selected period")
         st.subheader(f"Selected periods: {first:%Y-%m-%d} to {last:%Y-%m-%d}, inclusive")
-        with st.container(horizontal=True):
+        # Reflow totals according to this panel's width, including when the
+        # sidebar is open at normal browser zoom. Each card retains its full text.
+        with st.grid(3, min_column_width=240):
             for strategy in ("hgb", "baseline", "heuristic"):
                 total = (f"{comparison[f'{strategy}_margin_aud'].sum():,.2f}"
                          if len(comparison) else "Unavailable")
-                st.metric(f"{NAMES[strategy]} margin (AUD)", total, border=True)
+                show_margin_card(f"{NAMES[strategy]} margin (AUD)", total)
         requested = len(choices)
         st.caption(f"Requested days: {requested} · Comparable days: {len(comparison)} · "
                    f"Excluded days: {requested - len(comparison)}. "
@@ -442,12 +454,12 @@ def show_trading_results(run: dict[str, object]) -> None:
             matched = comparison.loc[comparison["origin"].eq(selected_day)]
             # These cards retain the same common-day comparison rule as the overview.
             # Unknown comparisons stay unavailable instead of looking like zero.
-            margin_cards = st.columns(2, gap="small")
-            for card, comparator in zip(margin_cards, ("baseline", "heuristic")):
+            # Stack these cards: the inspection panel is already half the page,
+            # so another two-column split can hide longer signed amounts.
+            for comparator in ("baseline", "heuristic"):
                 difference = (f"{matched.iloc[0][f'hgb_minus_{comparator}_aud']:+,.2f}"
                               if not matched.empty else "Unavailable")
-                card.metric(f"HGB − {NAMES[comparator]} (AUD)", difference,
-                            border=True, height="stretch")
+                show_margin_card(f"HGB − {NAMES[comparator]} (AUD)", difference)
             if matched.empty:
                 st.info("This day is excluded from the primary three-strategy comparison; unknown outcomes remain unavailable.")
             st.caption("Positive means HGB earned more or lost less on the selected day.")

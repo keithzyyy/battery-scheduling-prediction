@@ -35,3 +35,4 @@ notebooks/explore
 /dashboards/**/.mpl-cache/
 .ipynb_checkpoints/
 /notebooks/
+dashboards/explore

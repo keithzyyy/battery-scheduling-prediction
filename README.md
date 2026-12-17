@@ -49,7 +49,7 @@ costs are excluded, so these figures are not full investment returns.
 
 ## Explore the 2025 trading results
 
-The walkthrough has three views:
+The walkthrough [(per this hosted dashboard)](https://battery-scheduling-prediction-trading-experiment.streamlit.app/) has three views:
 
 - **Follow a trading decision:** reveal one selected day's forecasts, buying and
   selling windows, margin calculation and outcome against the fixed routine.
@@ -63,8 +63,6 @@ The walkthrough has three views:
   observed after midnight, so these are hindsight diagnostics, not achievable
   midnight decisions or replacements for the recorded trades.
 
-[Hosted dashboard](https://battery-scheduling-prediction-trading-experiment.streamlit.app/)
-(previous version; redeployment to the walkthrough entrypoint is pending).
 
 Run locally from the repository root with Python 3.12:
 

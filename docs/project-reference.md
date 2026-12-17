@@ -1,7 +1,7 @@
 **Battery Scheduling: Offline Project Reference**
 
 **Date:** 7 November 2026
-**Last updated:** 8 December 2026
+**Last updated:** 18 December 2026
 **Status:** current offline reference; implementation and empirical evidence are linked separately.
 
 This document is the current reference for the smaller, offline project.
@@ -15,7 +15,7 @@ identifies synthetic teaching examples. **Proposed** identifies a recommendation
 that has not been adopted. **Open** identifies a choice or investigation still
 required. Numerical examples do not silently become project settings.
 
-**Progress as of 8 December 2026:** the
+**Progress as of 18 December 2026:** the
 [modelling spec](../specs/model-development.md) now records the five-minute
 midnight forecasting contract, 2022 initial fitting history, sampled 2023 tuning,
 2024 development evaluation, recursive HGB forecasts and fresh daily refitting.
@@ -28,13 +28,18 @@ The trading module, entrypoint and test suite are implemented; the
 [public trading results](results.md#2025-trading-outcomes) explain the completed
 2025 comparison, with interactive inspection in the dashboard linked below.
 The [forecast diagnostics](../specs/forecast-diagnostics.md) workflow, entrypoint
-and focused tests are implemented. Its completed June 2025 batch is displayed in
-a second tab of the [local dashboard](../dashboards/trading_dashboard/README.md),
-using the same daily fitted models with recursive versus actual-fed price inputs.
-This explains the frozen experiment; it does not retune it or change its trades.
+and focused tests are implemented. The
+[local walkthrough](../dashboards/trading_walkthrough/README.md) has three views:
+six selected trading/idle examples, annual strategy outcomes and monthly
+HGB-minus-fixed contributions, and a June-only hindsight comparison. The latter
+uses recursive versus actual-fed predictions from the same daily fitted models
+to recalculate buying/selling schedules and margins, illustrating 12 June.
+It does not retune the model or change recorded trades. Benchmark and permutation
+results remain in saved offline evidence rather than the current dashboard.
 The historical experiment, descriptive analysis and local reader-facing dashboard
 are implemented and have saved execution evidence. Independent reproduction and
-public deployment remain unverified. Saved results are not evidence of commercial
+deployment of this replacement walkthrough remain unverified. The previous
+dashboard was deployed. Saved results are not evidence of commercial
 viability or independent validation. Section 6 distinguishes completed work from
 remaining acceptance checks; implementation refactoring is deferred.
 
@@ -778,7 +783,7 @@ define uncertainty for a selected cycle's margin or a risk-aware policy.
 
 The existing [environment.yml](../environment.yml) defines the local Conda
 development environment, including Python 3.12.16. The dashboard has a smaller
-[requirements.txt](../dashboards/trading_dashboard/requirements.txt) for viewing
+[requirements.txt](../dashboards/trading_walkthrough/requirements.txt) for viewing
 saved results. These recipes describe the working environment; neither is proof
 of a successful fresh-environment reproduction or a complete transitive lockfile.
 
@@ -836,14 +841,14 @@ evaluation is claimed here.
 - [X] **11. Develop one ML forecasting model.** Two bounded HGB iterations used 2023 tuning and 2024 forecast evaluation, with the selected features, loss and constructor settings recorded in the [iteration history](../specs/model-development.md). Resulting trading schedules were assessed in the later frozen 2025 comparison; they were not an unrecorded 2024 tuning objective.
 - [X] **12. Freeze the final experiment.** Record the selected features, model, scheduler, baselines, battery settings, fitting procedure, and scoring rules. **Evidence:** the selected evaluation/tuning reference and fixed settings in the [trading decision memo](../specs/trading-backtest.md#decision-memo), plus the [source-version and daily-fit policy](#43-development-and-final-historical-test). Final-period findings must not reopen those choices.
 - [X] **13. Run the final historical evaluation.** The [saved summary](../model_runs/final_2025/b20f65587d4546d7b951fd7f8a7cd931/summary.json), predictions and daily trades cover all 365 operating days of 2025, with all 365 eligible for comparison. Aggregation of the saved outcomes agrees with the recorded strategy totals. This is completed historical execution, not independent regeneration.
-- [X] **14. Interpret the results.** The [public results summary](results.md#2025-trading-outcomes) and [dashboard](../dashboards/trading_dashboard/README.md) expose annual shortfalls, trading/idle contributions, monthly and daily differences, selected-window errors and comparison coverage. The [June diagnostic batch](../specs/forecast-diagnostics.md#verification-status) investigates forecast-input behavior without changing frozen trades. Interpretations are descriptive and limited to the investigated populations.
-- [X] **15. Prepare the local reader-facing demonstration.** The [README](../README.md), overview image and both dashboard tabs explain the question, inputs, selected actions, outcomes and limitations, with inspectable example days. Local interaction checks are recorded in the [diagnostics specification](../specs/forecast-diagnostics.md#verification-status). Public hosting and fresh-platform verification remain separate from this local deliverable.
+- [X] **14. Interpret the results.** The [public results summary](results.md#2025-trading-outcomes) and [walkthrough](../dashboards/trading_walkthrough/README.md) expose annual shortfalls, trading/idle contributions, monthly HGB-minus-fixed differences and selected-day accounting. The [June diagnostic batch](../specs/forecast-diagnostics.md#verification-status) investigates forecast-input behavior; the walkthrough recalculates hindsight trading outcomes without changing frozen trades. Interpretations are descriptive and limited to the investigated populations.
+- [X] **15. Prepare the local reader-facing demonstration.** The [README](../README.md), overview image and three walkthrough views explain the question, inputs, selected actions, outcomes and limitations. Local checks and remaining layout-review limits are recorded in the [walkthrough guide](../dashboards/trading_walkthrough/README.md#verification-status). Redeployment and fresh-platform verification remain separate from this local deliverable.
 - [ ] **16. Verify reproduction and completion.** Recreate the environment, execute the documented experiment, compare outputs, and state assumptions, limitations, and excluded costs. **Evidence:** an actual reproduction record with tested platform and completed acceptance checks; see [reproduction](#52-reproducing-an-environment-and-an-experimental-result). A negative business result is acceptable.
 
 The timing, battery settings, operating blocks, comparators, coverage and final
 frozen procedure are settled by the linked specifications. The selected four
 trading files and five June diagnostic files are committed for the local
-dashboard; public deployment is unverified. Reproduction evidence remains open
+dashboard; replacement-walkthrough deployment is unverified. Reproduction evidence remains open
 under item 16. The synthetic teaching examples illustrate mechanics under their
 own assumptions; they do not redefine the accepted backtest configuration.
 

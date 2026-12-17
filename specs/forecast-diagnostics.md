@@ -1,7 +1,7 @@
 # Forecast diagnostics specification
 
-Status: Implemented offline workflow and dashboard tab; selected June snapshot prepared for Git inclusion; public deployment unverified
-Last updated: 2026-12-08
+Status: Implemented offline workflow; June snapshot committed; replacement walkthrough with hindsight trading comparisons implemented locally; redeployment and layout acceptance pending
+Last updated: 2026-12-18
 
 ## Decision memo
 
@@ -40,11 +40,13 @@ Last updated: 2026-12-08
   initial batch. This is a selected investigative month,
   not a representative sample of the year. Selection must be disclosed in any
   dashboard or interpretation.
-- **Dashboard and distribution:** The read-only diagnostics tab displays the
-  selected completed June run alongside its parent trading run. Include only
+- **Dashboard and distribution:** The read-only walkthrough compares the two
+  saved HGB prediction sequences and recalculates their hypothetical trading
+  margins under the recorded battery rules. It neither refits models nor changes
+  the original recorded trades. Include only
   its five compact artifact files in the dashboard snapshot through narrow Git
   exceptions; other diagnostic runs, original datasets and runtime caches remain
-  ignored. Public deployment remains unverified.
+  ignored. Redeployment of this replacement walkthrough remains unverified.
 - **Alternatives/deferred:** Daily checkpoints/resume, saved estimators/full
   feature tables, propagated perturbation experiments,
   forecasting-strategy changes and trading-based model selection.
@@ -121,16 +123,17 @@ June batch and executed checks are recorded under Verification status below.
 
 - A reusable offline module, `src/forecast_diagnostics.py`, and a thin
   `entrypoint/forecast_diagnostics.py` wrapper.
-- The reader can inspect three prediction sequences, their errors and coverage,
-  and each input's fixed-table importance/spread for a selected operating day.
+- The offline artifacts preserve three prediction sequences, their errors and
+  coverage, and each input's fixed-table importance/spread for each operating day.
 - Success means the reconstructed model agrees with the saved recursive forecast,
   temporal boundaries and common scoring populations are respected, and compact
   diagnostic evidence is saved separately. Improved accuracy is not a correctness
   requirement and does not authorize changing the original experiment.
-- A Streamlit tab reads the saved tables without training or shuffling during
-  interaction. Its display contract is below; the
-  [dashboard guide](../dashboards/trading_dashboard/README.md) owns viewing and
-  offline-generation instructions.
+- A Streamlit diagnostic view reads the saved HGB predictions and recalculates
+  hypothetical schedules/margins without training or shuffling. Its display
+  contract is below; the
+  [dashboard guide](../dashboards/trading_walkthrough/README.md) owns viewing and
+  deployment instructions. The entrypoint contract below owns offline generation.
 
 ## 2. What do the inputs, outputs and states mean?
 
@@ -461,34 +464,47 @@ forecast_diagnostics:
 
 ### Dashboard integration
 
-- `dashboards/trading_dashboard/app.py` provides Trading results and Forecast
-  feedback diagnostics tabs. Display helpers read saved artifacts; they do not
-  import the modelling engine or generate new trading decisions.
+- `dashboards/trading_walkthrough/app.py` provides a six-step selected-day
+  walkthrough, annual results and a June forecast-to-trading diagnostic view.
+  Helpers read saved artifacts without importing the modelling engine, fitting
+  models, shuffling inputs or modifying source artifacts.
 - The selected companion is `9f49f330db75492fbd9b7e72ec7d3f56`, linked to parent
   `b20f65587d4546d7b951fd7f8a7cd931`. Validate completion, parent linkage,
   inherited settings/source identities, target coverage and agreement with the
   parent's saved recursive forecasts/actuals before displaying diagnostics.
-- Offer only prepared diagnostic dates, independently of the trading overview's
-  range and selected day. Preserve selections across tab switches and render
-  charts only for the active tab; draw importance when its panel is opened.
-- Show three-method MAE/RMSE on the benchmark population, price paths and signed
-  errors, and paired fixed-input importance with shuffle SD and numeric input SD.
-  Optional benchmark overlays and top/all-feature views change presentation only.
-  Keep the distinct benchmark/PFI scoring populations and counts visible.
-- Interpretation headings identify the selected day. Separate measured results
-  from possible explanations and optional teaching examples; do not imply that
-  every June day improves, that June represents the year, or that the toy fixed
-  point explains the full model. Actual-fed methods receive later information
-  and cannot replace the original midnight whole-day trading forecast.
+- Compare recursive and actual-fed HGB across all 30 June operating days using
+  the same observed target intervals for pooled MAE and the same days for margins.
+  June was selected after observing the largest monthly HGB shortfall against
+  the fixed routine; disclose that it is not a representative annual sample.
+- Reconstruct the best candidate from each HGB prediction sequence under the
+  recorded battery, duration, start-alignment, wear and strict-positive-margin
+  rules. Score accepted windows on actual prices; deliberate idle remains zero.
+  Recursive decisions and financial outcomes must reproduce the recorded run.
+  Actual-fed whole-day schedules are hindsight calculations using information
+  unavailable at midnight, not another deployable strategy or a revised backtest.
+- Show monthly margin and MAE comparisons, with the fixed routine as the margin
+  reference and counts of days where actual-fed margin is higher/lower/equal.
+  Illustrate 12 June with focused buying/selling price slices, paired-window
+  highlighting and the revenue/cost explanation. Label that day as a selected
+  example of improvement, not evidence that every day improves.
+- Preserve selections across view switches and calculate comparisons only in
+  the active diagnostic view. Highlighting changes presentation, not schedules.
+  Benchmark scores, signed-error plots and permutation importance are retained
+  in offline artifacts but are not displayed by this replacement walkthrough.
+- Separate measured results from hypotheses and explicitly labelled synthetic
+  examples. Actual-fed inputs include actual prices observed after midnight;
+  better tracking or margins do not establish recursion as the sole cause or
+  guarantee that another forecasting approach will improve results.
 - Missing/incompatible diagnostic artifacts produce a message confined to that
-  tab. Trading results remain usable; do not discover a different/latest run,
-  rerun calculations, or modify source artifacts as a fallback.
+  view. Trading results remain usable; do not discover a different/latest run,
+  refit models or modify source artifacts as a fallback.
 - Five files from this companion and four files from its parent form the
   selected dashboard snapshot. `.gitignore` exceptions expose only those files.
   Original observations are needed to regenerate diagnostics offline, but are
-  not needed to view the saved snapshot. No runtime fitting, source downloads or
-  shuffling occurs in the dashboard. See the
-  [data-source note](../dashboards/trading_dashboard/DATA_SOURCES.md) for attribution
+  not needed to view the saved snapshot. The current diagnostic view reads only
+  settings, summary and predictions; daily metrics and importance remain committed
+  as offline evidence. No runtime fitting, source downloads or shuffling occurs.
+  See the [data-source note](../dashboards/trading_walkthrough/DATA_SOURCES.md) for attribution
   and the distinction between observations and project-generated evidence.
 
 ## 4. What are we deliberately not building?
@@ -498,8 +514,9 @@ forecast_diagnostics:
 - No causal feature attribution, propagated perturbations, or proof that recursion
   reaches fixed points. Better actual-fed scores show benefit from later inputs,
   not the benefit of an implementable replacement midnight strategy.
-- No annual representativeness claim from June, no new test-period selection
-  policy, and no automatic financial ranking or new trading backtest.
+- No annual representativeness claim from June or new test-period selection
+  policy. The dashboard's in-memory hindsight comparison does not replace the
+  original trading backtest or publish new source-workflow artifacts.
 - No separate source-selection files, hash registry, dependency installation,
   serialized estimators, saved full feature tables, retries or resumable batches.
 - No runtime model fitting/shuffling in the dashboard, automatic selection of
@@ -579,7 +596,7 @@ matrix variation or dashboard interaction has a permanent automated test.
   population. All reconstructed recursive forecasts matched their saved parent
   values exactly (largest absolute difference 0 AUD/MWh). Recorded source-workflow
   duration is 2,641.42 seconds; it is not the complete entrypoint duration.
-- Dashboard checks executed locally through the Streamlit agent API covered both
+- Previous-dashboard checks executed locally through the Streamlit agent API covered both
   tabs, date and metric selection, benchmark/top/all-feature views and selected-day
   interpretations. Separate AppTest and loader checks exercised missing-companion
   handling, continued trading-tab access and invalid parent linkage. The full-year
@@ -590,6 +607,9 @@ matrix variation or dashboard interaction has a permanent automated test.
 - June 2024 notebook examples remain exploratory background. The June 2025
   batch is diagnostic evidence for the completed experiment, not new tuning or
   independent validation of forecasting quality. No frozen trades were changed.
-- Clean-environment reproduction and public Streamlit deployment are unverified.
-  Making the selected files Git-visible prepares the snapshot; it does not mean
-  they have been committed, pushed or deployed.
+- The replacement walkthrough's checks and outstanding layout limitations are
+  recorded in its [verification history](../dashboards/trading_walkthrough/README.md#verification-status).
+  The previous two-tab interaction checks above do not verify the replacement UI.
+- The selected snapshot files are committed. The previous dashboard was deployed;
+  replacement-walkthrough deployment and clean-environment reproduction remain
+  unverified. This documentation update does not execute either workflow.

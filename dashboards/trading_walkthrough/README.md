@@ -130,12 +130,24 @@ helper; removing that view does not change the recorded threshold-zero policy.
 From the repository root, using the project Python environment:
 
 ```powershell
+python -m pip install -r dashboards/trading_walkthrough/requirements.txt
 python -m streamlit run dashboards/trading_walkthrough/app.py
 ```
 
 The pinned `requirements.txt` records the required dashboard packages. No notebook
 runtime, ipywidgets or model fitting is needed. Rejected candidates are rebuilt
 in memory for explanation; saved run files are never changed.
+
+## Publish on Streamlit Community Cloud
+
+Select the repository and branch containing this directory, with main file path
+`dashboards/trading_walkthrough/app.py`. Its adjacent `requirements.txt` declares
+the dashboard dependencies. The selected run snapshots and overview image are
+already committed; original training datasets are not needed.
+
+This replaces the former `dashboards/trading_dashboard/app.py` entrypoint.
+Deployment of this walkthrough and final layout acceptance remain pending.
+The app uses normal page scale; the 75% CSS scaling trial was removed.
 
 ## Inputs and responsibilities
 
@@ -154,9 +166,9 @@ costs. Unknown outcomes remain missing; deliberate idle is a known zero.
   matched accuracy, window accounting and comparison charts.
 
 Examples are selected illustrations, with annual group counts displayed for
-context. See [data sources and attribution](../trading_dashboard/DATA_SOURCES.md)
+context. See [data sources and attribution](DATA_SOURCES.md)
 and the [public results summary](../../docs/results.md) for the wider experiment.
-The existing published dashboard is a separate application.
+The hosted dashboard may still show the previous version until redeployment.
 
 ## Acceptance checks
 

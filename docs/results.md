@@ -183,8 +183,9 @@ iteration's evaluation and tuning selection. Its committed
 [summary](../model_runs/final_2025/b20f65587d4546d7b951fd7f8a7cd931/summary.json),
 [daily trades](../model_runs/final_2025/b20f65587d4546d7b951fd7f8a7cd931/daily-trades.parquet)
 and [predictions](../model_runs/final_2025/b20f65587d4546d7b951fd7f8a7cd931/predictions.parquet)
-support these calculations. The [dashboard guide](../dashboards/trading_dashboard/README.md)
-explains how to inspect monthly differences and individual days. Exact physical,
+support these calculations. The [walkthrough guide](../dashboards/trading_walkthrough/README.md)
+explains the annual comparison, monthly HGB-minus-fixed differences and six
+selected trading/idle examples. It does not offer arbitrary day or period filters. Exact physical,
 scheduling and missing-outcome rules remain in the
 [trading specification](../specs/trading-backtest.md).
 
@@ -228,8 +229,14 @@ observed weaknesses. Actual-fed methods also receive newer information.
 
 **Evidence:** companion run `9f49f330db75492fbd9b7e72ec7d3f56`, linked to the final
 trading run. Its [completion summary](../model_runs/forecast_diagnostics/9f49f330db75492fbd9b7e72ec7d3f56/summary.json)
-and the [dashboard's diagnostics tab](../dashboards/trading_dashboard/README.md)
-provide the saved evidence. The [diagnostics specification](../specs/forecast-diagnostics.md)
+and its other committed artifact tables provide the saved evidence for the
+benchmark and permutation findings above. The current
+[walkthrough's diagnostic view](../dashboards/trading_walkthrough/README.md#actual-price-inputs-and-trading-margins)
+instead connects the two HGB prediction sequences to hypothetical trading
+margins across June, with 12 June as a selected example. It does not display
+the preceding-price benchmark or permutation importance. These hindsight
+calculations leave the recorded annual trades unchanged.
+The [diagnostics specification](../specs/forecast-diagnostics.md)
 defines scoring populations, fixed-table importance and interpretation limits.
 
 ## What remains unresolved

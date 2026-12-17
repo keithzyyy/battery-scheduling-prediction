@@ -49,27 +49,37 @@ costs are excluded, so these figures are not full investment returns.
 
 ## Explore the 2025 trading results
 
-[This dashboard](https://battery-scheduling-prediction-trading-experiment.streamlit.app/) lets you explore the trading simulation across all 365 days in
-2025. Compare the strategies over a period, then select a day to see its prices,
-chosen charging/discharging windows and realised margins.
+The walkthrough has three views:
 
-The **Forecast feedback diagnostics** tab investigates how the same fitted model
-behaves when later inputs contain earlier predictions versus newly observed
-prices. It explains selected June 2025 days; it does not change the original
-trades or provide another midnight trading strategy.
+- **Follow a trading decision:** reveal one selected day's forecasts, buying and
+  selling windows, margin calculation and outcome against the fixed routine.
+  Six examples illustrate different trading and idle outcomes.
+- **What happened across 2025?** Compare all three strategies' annual margins,
+  then examine how HGB's trading/idle outcomes and monthly differences contributed
+  to its shortfall against the fixed routine.
+- **What changes when HGB receives actual prices?** Compare recursive and
+  actual-fed HGB predictions and hypothetical trading margins across June,
+  with 12 June as an illustrated example. Actual-fed inputs include prices
+  observed after midnight, so these are hindsight diagnostics, not achievable
+  midnight decisions or replacements for the recorded trades.
+
+[Hosted dashboard](https://battery-scheduling-prediction-trading-experiment.streamlit.app/)
+(previous version; redeployment to the walkthrough entrypoint is pending).
 
 Run locally from the repository root with Python 3.12:
 
 ```powershell
-python -m pip install -r dashboards/trading_dashboard/requirements.txt
-python -m streamlit run dashboards/trading_dashboard/app.py
+python -m pip install -r dashboards/trading_walkthrough/requirements.txt
+python -m streamlit run dashboards/trading_walkthrough/app.py
 ```
 
-The selected snapshot supplies both tabs: four trading-result files and five
-June diagnostic files. Viewing them needs no training datasets, fitting or new
-simulation. Other runs and original datasets remain ignored.
-See the [dashboard guide](dashboards/trading_dashboard/README.md) and
-[data sources and AEMO attribution](dashboards/trading_dashboard/DATA_SOURCES.md).
+The committed snapshot contains four trading-result files and five June
+diagnostic files. The walkthrough reads all four trading files and three
+diagnostic files, and recalculates candidate schedules and hindsight margins in
+memory. It does not train models, download data or change saved results.
+Other runs and original datasets remain ignored.
+See the [dashboard guide](dashboards/trading_walkthrough/README.md) and
+[data sources and AEMO attribution](dashboards/trading_walkthrough/DATA_SOURCES.md).
 
 ## How does the experiment work?
 
@@ -126,7 +136,7 @@ lists cover **2022 only**; rebuilding the experiment requires
 2022-2025 inputs and earlier run metadata, which are not all committed.
 Downloading current data again may produce revised inputs, not an identical rerun.
 Optional offline diagnostic generation is described in the
-[dashboard guide](dashboards/trading_dashboard/README.md#generate-diagnostics-offline);
+[forecast-diagnostics specification](specs/forecast-diagnostics.md#entrypoint-and-configuration-contract);
 it requires the original recorded datasets, unlike viewing the saved snapshot.
 
 ## Where should I look next?
@@ -144,8 +154,9 @@ it requires the original recorded datasets, unlike viewing the saved snapshot.
 | `data/`, `logs/` | Local source/validated datasets and execution logs; excluded from Git. |
 
 **Progress:** pipelines, two model iterations, final backtest, June diagnostics and
-both local dashboard tabs are implemented. Interpretation and documentation are
-being refined; fresh-environment reproduction and public deployment remain unverified.
+the three-view local walkthrough are implemented. Interpretation and documentation
+are being refined; fresh-environment reproduction remains unverified and the
+walkthrough awaits redeployment. Layout review remains open.
 See the [project progress and acceptance checklist](docs/project-reference.md#6-mvp-scope-completion-criteria-and-open-decisions).
 Code, tests and documentation were developed with AI assistance; this is not
 independent validation of the model or simulation.

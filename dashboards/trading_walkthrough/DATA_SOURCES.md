@@ -30,7 +30,8 @@ outcomes are calculated after those actions are frozen.
 
 Narrow Git exceptions expose four files from the trading run and five from its
 diagnostic companion. Other runs and full source/development datasets remain
-ignored. Preparing this snapshot does not imply a completed remote deployment.
+ignored. The previous dashboard was deployed; deployment of this replacement
+walkthrough remains pending.
 
 ### Trading results
 
@@ -75,10 +76,16 @@ the day; they cannot supply the original midnight trading schedule and do not
 change its frozen trades or realised margins. The original source versions are
 inherited from the parent, not selected again from current publications.
 
-The dashboard displays these files without fitting models or shuffling inputs.
-See the [dashboard guide](README.md) for offline generation and the
-[diagnostics specification](../../specs/forecast-diagnostics.md) for exact schemas
-and interpretation limits.
+The walkthrough reads diagnostic settings, summary and predictions. The daily
+metrics and importance tables remain committed as offline evidence; the current
+app does not display the preceding-price benchmark or permutation importance.
+Using the saved HGB predictions, it recalculates candidate windows and margins
+in memory under the recorded battery rules. These hindsight comparisons remain
+separate from the original frozen trading results. No models are fitted, inputs
+shuffled or artifacts written by the dashboard.
+See the [dashboard guide](README.md) for viewing and deployment, and the
+[diagnostics specification](../../specs/forecast-diagnostics.md#entrypoint-and-configuration-contract)
+for offline generation, exact schemas and interpretation limits.
 
 ## Time and units
 
